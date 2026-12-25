@@ -1,0 +1,101 @@
+/*
+ * Design tokens. Every colour, size and duration used by the kit comes from here.
+ * Themes (css/themes/*.css) override only the --color-primary* and --font-display tokens.
+ * Text pairs are checked to WCAG 2.1 AA (4.5:1) by tests/test_design_kit.py.
+ */
+:root {
+  color-scheme: light;
+
+  /* Brand (theme-overridable) */
+  --color-primary: #1d4ed8;
+  --color-primary-hover: #1e40af;
+  --color-primary-soft: #e8efff;
+  --color-primary-on-soft: #1e3a8a;
+  --color-on-primary: #ffffff;
+
+  /* Neutrals */
+  --color-bg: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-surface-sunken: #f1f3f5;
+  --color-border: #e2e5ea;
+  --color-border-strong: #8a94a3;
+  --color-text: #111827;
+  --color-text-muted: #4b5563;
+  --color-text-subtle: #5f6b7a;
+  --color-on-inverse: #ffffff;
+  --color-overlay: rgb(17 24 39 / 0.48);
+
+  /* Status */
+  --color-success: #15803d;
+  --color-success-soft: #e6f6ec;
+  --color-success-on-soft: #14532d;
+  --color-warning: #b45309;
+  --color-warning-soft: #fdf3dc;
+  --color-warning-on-soft: #713f12;
+  --color-danger: #b91c1c;
+  --color-danger-hover: #991b1b;
+  --color-danger-soft: #fdecec;
+  --color-danger-on-soft: #7f1d1d;
+  --color-on-danger: #ffffff;
+  --color-info: #1d4ed8;
+  --color-info-soft: #e8efff;
+  --color-info-on-soft: #1e3a8a;
+
+  /* Typography: system stacks only, so isolated labs need no font CDN */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --leading-tight: 1.25;
+  --leading-normal: 1.5;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* Spacing (4px grid) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* Shape and depth */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-full: 999px;
+  --shadow-sm: 0 1px 2px rgb(17 24 39 / 0.06);
+  --shadow-md: 0 2px 4px rgb(17 24 39 / 0.06), 0 4px 12px rgb(17 24 39 / 0.08);
+  --shadow-lg: 0 12px 32px rgb(17 24 39 / 0.18);
+  --focus-ring: 0 0 0 3px var(--color-surface), 0 0 0 5px var(--color-primary);
+
+  /* Layout */
+  --sidebar-width: 16rem;
+  --topbar-height: 3.75rem;
+  --content-max: 80rem;
+  --form-max: 44rem;
+  --control-height: 2.5rem;
+
+  /* Motion */
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Stacking */
+  --z-sticky: 10;
+  --z-nav: 30;
+  --z-overlay: 40;
+  --z-toast: 50;
+}

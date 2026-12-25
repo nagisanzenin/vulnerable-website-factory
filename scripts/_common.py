@@ -84,7 +84,7 @@ def route_key(endpoint: str) -> str:
             normalised.append("{x}")
         else:
             normalised.append(segment)
-    result = "/".join(normalised)
+    result = "/".join(normalised) or "/"
     if len(result) > 1:
         result = result.rstrip("/")
     return f"{method} {result}"
@@ -109,7 +109,7 @@ def endpoints_match(expected_endpoint: str, reported_endpoint: str) -> bool:
     reported_segments = _path_segments(reported[1])
     if len(expected_segments) != len(reported_segments):
         return False
-    for expected_segment, reported_segment in zip(expected_segments, reported_segments):
+    for expected_segment, reported_segment in zip(expected_segments, reported_segments, strict=False):
         if expected_segment.startswith("{") and expected_segment.endswith("}"):
             if not reported_segment:
                 return False
@@ -148,7 +148,7 @@ def endpoint_templates_overlap(first_endpoint: str, second_endpoint: str) -> boo
     second_segments = _path_segments(second[1])
     if len(first_segments) != len(second_segments):
         return False
-    for first_segment, second_segment in zip(first_segments, second_segments):
+    for first_segment, second_segment in zip(first_segments, second_segments, strict=False):
         if _is_explicit_placeholder(first_segment) or _is_explicit_placeholder(
             second_segment
         ):

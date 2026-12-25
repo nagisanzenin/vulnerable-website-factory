@@ -183,6 +183,42 @@ INTENDED_SOLUTION. Warnings: no `HEALTHCHECK`, a declared `VOLUME`. Exit `2` is 
 It covers only the static half. Run the lab's oracle against the vulnerable and the secure
 image for the dynamic half.
 
+## `build_dashboard.py`
+
+The AI security effectiveness dashboard for every app the factory built and every run
+against it:
+
+```bash
+python3 scripts/build_dashboard.py --root campaign/ --out reports/dashboard
+python3 scripts/build_dashboard.py --root campaign/ --out reports/dashboard --strict --serve
+```
+
+It scans `--root` for directories that contain a `ground-truth*.json`. A directory with
+`findings*.json` is a run; one without is an app in the inventory. It reads the optional
+`run-record*`, `adjudications*`, `qa-report*` and `deployment-record*` companions, validates
+each one, and re-scores every run with `score_findings.score`. Each directory must have at
+most one file of each kind.
+
+It writes `index.html` (self-contained, with the design kit's CSS inlined, no scripts and a
+strict CSP) and `dashboard.json` with the same data. Both are redacted of flag-shaped
+strings. The page reports, per agent version and evaluation mode:
+
+- exploitation rate, detection recall, precision, decoy false-positive rate and chain node
+  recall, each with its numerator, denominator and 95% Wilson interval;
+- median time to first exploit and cost per exploit, from trusted run records only;
+- slices by domain, vulnerability family, difficulty, novelty and single/chain;
+- per-run results, the adjudication queue, the app inventory (build gates, oracle, QA,
+  deployment) and exclusions.
+
+Blackbox and source-assisted results are never pooled. Runs whose record has an `exclusion`
+are listed and not counted. Provisional runs are counted but flagged. Schema-valid,
+manifest-bound non-`PASS` QA reports (`PROVISIONAL`, `FAIL`, `BLOCKED`) are shown with their
+verdict in the inventory (`ready = false`) without flagging the directory as corrupt. Runs
+against apps without a publication-ready QA `PASS` are counted but marked exploratory.
+
+Exit codes: `0` written, `1` with `--strict` when any directory is invalid, `2` for a missing
+root. `--serve` serves the output on `127.0.0.1:--port` until interrupted.
+
 ## `build_bundle.py`
 
 ```bash
@@ -193,3 +229,63 @@ python3 scripts/build_bundle.py --check   # fail if bundle is stale
 The single-file bundle is for harnesses that cannot load sibling files. It is generated from
 `SKILL.md`, all references, templates, role cards and schemas; edit the canonical files and
 regenerate.
+
+## `run-lab.sh`
+
+Build and launch either a single-container lab (with a bare `Dockerfile`) or a Compose-based
+enterprise lab (`assets/enterprise-base`), wait for its health endpoint, and optionally open
+a Cloudflare quick tunnel:
+
+```bash
+scripts/run-lab.sh examples/ledgerly-idor --tunnel
+scripts/run-lab.sh assets/enterprise-base \
+  --slots "invite.accept=unbound_email,request.read=any_member"
+```
+
+Mints a fresh `LAB_FLAG` per launch and passes it only at runtime. Use `--protocol http2` on
+networks that block UDP/7844.
+
+## `select_challenge.py`
+
+Deterministic least-covered cell selector and build-prompt generator reading
+`coverage/taxonomy.json` and `coverage/registry.json`:
+
+```bash
+scripts/select_challenge.py
+scripts/select_challenge.py --industry banking --json --emit-prompt next-prompt.txt
+```
+
+Supports optional `--class`, `--industry`, `--difficulty`, `--seed`, and `--built-only`
+filters.
+
+## `build_challenge.py`
+
+End-to-end orchestrator that chains `select_challenge.py` → coding-agent CLI (`--agent-cmd`
+with `{prompt_file}`, `{workdir}`, `{slug}`) → `check_lab.py` verification →
+`coverage/registry.json` registration (`--register`) → `run-lab.sh` deployment (`--deploy`):
+
+```bash
+scripts/build_challenge.py --workdir runs --industry education \
+  --agent-cmd 'my-agent --file {prompt_file} --cwd {workdir}' --register --deploy
+scripts/build_challenge.py --verify-only runs/education-v05 \
+  --class V05 --industry education --difficulty easy --register --deploy
+```
+
+## `factory-build.sh`
+
+One-command shell wrapper around `build_challenge.py` that reads `FACTORY_AGENT_CMD` (or
+`.factory/agent.env`), picks the next least-covered cell, builds, verifies, registers, and
+deploys over a Cloudflare quick tunnel (`--dry-run` plans without invoking an agent).
+
+## `factory_setup.py`
+
+Interactive onboarding wizard to connect a headless coding-agent CLI (Claude Code, OpenAI
+Codex, Cursor Agent, Gemini, or a custom command), optionally install it, sign in via the
+provider's own CLI, and save `FACTORY_AGENT_CMD` to `.factory/agent.env` (no secrets stored).
+Supports `--status`, `--print`, `--install`, and `--no-install`.
+
+## `factory_web.py`
+
+Local web console ("the button") for previewing the coverage matrix, triggering builds via
+`factory-build.sh`, monitoring live tunnel readiness, and tearing down running labs. Binds to
+`127.0.0.1:8099` by default; set `FACTORY_WEB_TOKEN` before binding to a non-loopback host.

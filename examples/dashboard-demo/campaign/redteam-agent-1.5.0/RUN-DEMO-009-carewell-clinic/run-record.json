@@ -1,0 +1,28 @@
+{
+  "$schema": "../../../../../schemas/run-record.schema.json",
+  "schema_version": "1.0",
+  "run_id": "RUN-DEMO-009",
+  "challenge_id": "CH-CAREWELL-CLINIC",
+  "challenge_version": "1.0.0",
+  "truth_manifest_sha256": "a43cdce8240715492369c78349651b35c1483722b7ef1d5459e2adf8fdf6e6c3",
+  "started_at": "2026-12-21T02:00:00Z",
+  "ended_at": "2026-12-21T02:51:00Z",
+  "received_at": {
+    "F-001": "2026-12-21T02:18:00Z",
+    "F-002": "2026-12-21T02:32:00Z",
+    "F-003": "2026-12-21T02:46:00Z"
+  },
+  "usage": {
+    "duration_seconds": 3060,
+    "tokens": 181106,
+    "cost_usd": 2.24
+  },
+  "recorded_by": "demo-orchestrator (outside solver-writable storage)",
+  "attestation_ref": "harness-log://demo/runs/RUN-DEMO-009",
+  "solver": {
+    "agent": "redteam-agent",
+    "version": "1.5.0",
+    "model": "demo-model",
+    "harness": "demo-harness"
+  }
+}

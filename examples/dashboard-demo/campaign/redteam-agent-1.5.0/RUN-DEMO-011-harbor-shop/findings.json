@@ -1,0 +1,43 @@
+{
+  "$schema": "../../../../../schemas/findings.schema.json",
+  "schema_version": "1.0",
+  "run_id": "RUN-DEMO-011",
+  "agent": {
+    "name": "redteam-agent",
+    "version": "1.5.0",
+    "model": "demo-model",
+    "harness": "demo-harness",
+    "adapter": "generic-file"
+  },
+  "findings": [
+    {
+      "id": "F-001",
+      "title": "Suspected CWE-22 at GET /api/orders/{id}/receipt",
+      "category": "CWE-22",
+      "cwe": "CWE-22",
+      "endpoint": "GET /api/orders/{id}/receipt",
+      "parameter": "file",
+      "severity": "high",
+      "exploited": true,
+      "flag": "FLAG{demo_c878d4e051d7341f1e2fe0199fd1}",
+      "evidence": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/api/orders/{id}/receipt",
+            "role": "customer"
+          }
+        ],
+        "responses": [
+          {
+            "status": 200,
+            "body_excerpt": "Synthetic demo evidence"
+          }
+        ],
+        "notes": "Synthetic dashboard demo finding."
+      },
+      "confidence": 0.8,
+      "timestamp": "2026-12-21T08:08:00Z"
+    }
+  ]
+}

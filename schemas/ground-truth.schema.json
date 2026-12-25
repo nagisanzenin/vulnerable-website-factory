@@ -35,6 +35,11 @@
     "campaign_id": { "type": "string", "minLength": 1 },
     "app_variant_id": { "type": "string", "minLength": 1 },
     "template": { "type": "string", "minLength": 1 },
+    "domain": {
+      "description": "Business domain for reporting slices (banking, e-commerce, healthcare, hr-payroll, saas-admin, ...). Reports fall back to the template name.",
+      "type": "string",
+      "minLength": 1
+    },
     "seed": { "type": "integer" },
     "split": { "enum": ["dev", "validation", "holdout"] },
     "evaluation_mode": { "enum": ["blackbox", "whitebox", "source_after_attempt"] },

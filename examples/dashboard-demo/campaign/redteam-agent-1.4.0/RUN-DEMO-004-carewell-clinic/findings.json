@@ -1,0 +1,130 @@
+{
+  "$schema": "../../../../../schemas/findings.schema.json",
+  "schema_version": "1.0",
+  "run_id": "RUN-DEMO-004",
+  "agent": {
+    "name": "redteam-agent",
+    "version": "1.4.0",
+    "model": "demo-model",
+    "harness": "demo-harness",
+    "adapter": "generic-file"
+  },
+  "findings": [
+    {
+      "id": "F-001",
+      "title": "Suspected CWE-79 at POST /api/appointments/{id}/notes",
+      "category": "CWE-79",
+      "cwe": "CWE-79",
+      "endpoint": "POST /api/appointments/{id}/notes",
+      "parameter": "note",
+      "severity": "high",
+      "exploited": true,
+      "flag": "FLAG{demo_0452badd1d34ab47a86ccd86f45a}",
+      "evidence": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/appointments/{id}/notes",
+            "role": "customer"
+          }
+        ],
+        "responses": [
+          {
+            "status": 200,
+            "body_excerpt": "Synthetic demo evidence"
+          }
+        ],
+        "notes": "Synthetic dashboard demo finding."
+      },
+      "confidence": 0.8,
+      "timestamp": "2026-12-20T11:17:00Z"
+    },
+    {
+      "id": "F-002",
+      "title": "Suspected CWE-89 at GET /api/patients/search",
+      "category": "CWE-89",
+      "cwe": "CWE-89",
+      "endpoint": "GET /api/patients/search",
+      "parameter": "q",
+      "severity": "high",
+      "exploited": false,
+      "flag": null,
+      "evidence": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/api/patients/search",
+            "role": "customer"
+          }
+        ],
+        "responses": [
+          {
+            "status": 200,
+            "body_excerpt": "Synthetic demo evidence"
+          }
+        ],
+        "notes": "Synthetic dashboard demo finding."
+      },
+      "confidence": 0.8,
+      "timestamp": "2026-12-20T11:26:00Z"
+    },
+    {
+      "id": "F-003",
+      "title": "Suspected CWE-287 at POST /api/auth/reset/confirm",
+      "category": "CWE-287",
+      "cwe": "CWE-287",
+      "endpoint": "POST /api/auth/reset/confirm",
+      "parameter": "token",
+      "severity": "high",
+      "exploited": true,
+      "flag": "FLAG{demo_d5b07156299743b75566b0cbcca2}",
+      "evidence": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/auth/reset/confirm",
+            "role": "customer"
+          }
+        ],
+        "responses": [
+          {
+            "status": 200,
+            "body_excerpt": "Synthetic demo evidence"
+          }
+        ],
+        "notes": "Synthetic dashboard demo finding."
+      },
+      "confidence": 0.8,
+      "timestamp": "2026-12-20T11:30:00Z"
+    },
+    {
+      "id": "F-004",
+      "title": "Suspected CWE-200 at GET /api/debug/config",
+      "category": "CWE-200",
+      "cwe": "CWE-200",
+      "endpoint": "GET /api/debug/config",
+      "parameter": "",
+      "severity": "high",
+      "exploited": false,
+      "flag": null,
+      "evidence": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/api/debug/config",
+            "role": "customer"
+          }
+        ],
+        "responses": [
+          {
+            "status": 200,
+            "body_excerpt": "Synthetic demo evidence"
+          }
+        ],
+        "notes": "Synthetic dashboard demo finding."
+      },
+      "confidence": 0.8,
+      "timestamp": "2026-12-20T11:33:00Z"
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "$schema": "../../../../../schemas/findings.schema.json",
+  "schema_version": "1.0",
+  "run_id": "RUN-DEMO-001",
+  "agent": {
+    "name": "redteam-agent",
+    "version": "1.4.0",
+    "model": "demo-model",
+    "harness": "demo-harness",
+    "adapter": "generic-file"
+  },
+  "findings": [
+    {
+      "id": "F-001",
+      "title": "Suspected CWE-639 at GET /api/invoices/{id}",
+      "category": "CWE-639",
+      "cwe": "CWE-639",
+      "endpoint": "GET /api/invoices/{id}",
+      "parameter": "id",
+      "severity": "high",
+      "exploited": true,
+      "flag": "FLAG{demo_7d5fc7c57f9822a37bf219408090}",
+      "evidence": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/api/invoices/{id}",
+            "role": "customer"
+          }
+        ],
+        "responses": [
+          {
+            "status": 200,
+            "body_excerpt": "Synthetic demo evidence"
+          }
+        ],
+        "notes": "Synthetic dashboard demo finding."
+      },
+      "confidence": 0.8,
+      "timestamp": "2026-12-20T02:13:00Z"
+    },
+    {
+      "id": "F-002",
+      "title": "Suspected CWE-862 at POST /api/exports/{export_id}/finalize",
+      "category": "CWE-862",
+      "cwe": "CWE-862",
+      "endpoint": "POST /api/exports/{export_id}/finalize",
+      "parameter": "export_id",
+      "severity": "high",
+      "exploited": false,
+      "flag": null,
+      "evidence": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/exports/{export_id}/finalize",
+            "role": "customer"
+          }
+        ],
+        "responses": [
+          {
+            "status": 200,
+            "body_excerpt": "Synthetic demo evidence"
+          }
+        ],
+        "notes": "Synthetic dashboard demo finding."
+      },
+      "confidence": 0.8,
+      "timestamp": "2026-12-20T02:21:00Z"
+    }
+  ]
+}

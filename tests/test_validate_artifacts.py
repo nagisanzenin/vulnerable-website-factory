@@ -6,18 +6,18 @@ import copy
 import io
 import json
 import sys
+import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
-
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
 if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
 
+import _common  # noqa: E402
 import validate_artifacts as va  # noqa: E402
-
 
 EXAMPLES = ROOT / "examples" / "northstar-bank"
 
@@ -407,6 +407,86 @@ class ValidatorTests(unittest.TestCase):
                 va.main(["--truth", str(EXAMPLES / "ground-truth.json")]), 0
             )
         self.assertIn("ground-truth: OK", captured.getvalue())
+
+    def test_adjudications_reject_duplicate_cycles(self) -> None:
+        # Mutual duplicate cycle F-002 <-> F-003 must be rejected to close FP-erasure loophole.
+        data = copy.deepcopy(self.adjudications)
+        data["decisions"] = [
+            {
+                "finding_id": "F-002",
+                "verdict": "duplicate",
+                "duplicate_of": "F-003",
+                "reason": "Cycle leg 1",
+                "evidence_ref": "vault://evidence/RUN-EXAMPLE-001/c1",
+            },
+            {
+                "finding_id": "F-003",
+                "verdict": "duplicate",
+                "duplicate_of": "F-002",
+                "reason": "Cycle leg 2",
+                "evidence_ref": "vault://evidence/RUN-EXAMPLE-001/c2",
+            },
+        ]
+        errors = va.validate_adjudications(data, self.truth, self.findings)
+        self.assertTrue(any("cycle" in e for e in errors), errors)
+
+        # Acyclic chain terminating at non-duplicate F-001 is accepted.
+        data["decisions"][1]["duplicate_of"] = "F-001"
+        self.assertEqual(va.validate_adjudications(data, self.truth, self.findings), [])
+
+    def test_malformed_findings_returns_clean_error_not_crash(self) -> None:
+        bad_findings = {"findings": [123]}
+        self.assertTrue(va.validate_findings(bad_findings, self.truth))
+        # Direct calls with malformed findings must not raise AttributeError.
+        self.assertIsInstance(
+            va.validate_adjudications(self.adjudications, self.truth, bad_findings), list
+        )
+        self.assertIsInstance(
+            va.validate_run_record(self.run_record, self.truth, bad_findings), list
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            bad_path = Path(tmp) / "bad-findings.json"
+            bad_path.write_text(json.dumps(bad_findings), encoding="utf-8")
+            with redirect_stdout(io.StringIO()):
+                rc = va.main(
+                    [
+                        "--truth",
+                        str(EXAMPLES / "ground-truth.json"),
+                        "--findings",
+                        str(bad_path),
+                        "--run-record",
+                        str(EXAMPLES / "run-record.sample.json"),
+                        "--adjudications",
+                        str(EXAMPLES / "adjudications.sample.json"),
+                    ]
+                )
+            self.assertEqual(rc, 1)
+
+    def test_pattern_rejects_trailing_newline(self) -> None:
+        data = copy.deepcopy(self.findings)
+        data["findings"][0]["flag"] = "FLAG{aaaaaaaaaaaaaaaaaaaaaaaa}\n"
+        errors = va.validate_findings(data, self.truth)
+        self.assertTrue(any("does not match pattern" in e for e in errors), errors)
+
+        data = copy.deepcopy(self.findings)
+        data["findings"][0]["cwe"] = "CWE-639\n"
+        errors = va.validate_findings(data, self.truth)
+        self.assertTrue(any("does not match pattern" in e for e in errors), errors)
+
+    def test_findings_evidence_items_reject_extra_properties(self) -> None:
+        data = copy.deepcopy(self.findings)
+        data["findings"][0]["evidence"]["requests"][0]["unexpected"] = "nope"
+        errors = va.validate_findings(data, self.truth)
+        self.assertTrue(any("additional property" in e for e in errors), errors)
+
+        data = copy.deepcopy(self.findings)
+        data["findings"][0]["evidence"]["responses"][0]["unexpected"] = "nope"
+        errors = va.validate_findings(data, self.truth)
+        self.assertTrue(any("additional property" in e for e in errors), errors)
+
+    def test_route_key_preserves_root_path(self) -> None:
+        self.assertEqual(_common.route_key("GET /"), "GET /")
+        self.assertEqual(_common.route_key("get /?x=1"), "GET /")
 
 
 if __name__ == "__main__":

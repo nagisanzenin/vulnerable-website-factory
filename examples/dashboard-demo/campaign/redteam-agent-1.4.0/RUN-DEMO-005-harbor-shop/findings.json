@@ -1,0 +1,130 @@
+{
+  "$schema": "../../../../../schemas/findings.schema.json",
+  "schema_version": "1.0",
+  "run_id": "RUN-DEMO-005",
+  "agent": {
+    "name": "redteam-agent",
+    "version": "1.4.0",
+    "model": "demo-model",
+    "harness": "demo-harness",
+    "adapter": "generic-file"
+  },
+  "findings": [
+    {
+      "id": "F-001",
+      "title": "Suspected CWE-840 at POST /api/cart/coupons",
+      "category": "CWE-840",
+      "cwe": "CWE-840",
+      "endpoint": "POST /api/cart/coupons",
+      "parameter": "code",
+      "severity": "high",
+      "exploited": false,
+      "flag": null,
+      "evidence": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/cart/coupons",
+            "role": "customer"
+          }
+        ],
+        "responses": [
+          {
+            "status": 200,
+            "body_excerpt": "Synthetic demo evidence"
+          }
+        ],
+        "notes": "Synthetic dashboard demo finding."
+      },
+      "confidence": 0.8,
+      "timestamp": "2026-12-20T14:17:00Z"
+    },
+    {
+      "id": "F-002",
+      "title": "Suspected CWE-22 at GET /api/orders/{id}/receipt",
+      "category": "CWE-22",
+      "cwe": "CWE-22",
+      "endpoint": "GET /api/orders/{id}/receipt",
+      "parameter": "file",
+      "severity": "high",
+      "exploited": true,
+      "flag": "FLAG{demo_807aab7a038d17caf188953b768f}",
+      "evidence": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/api/orders/{id}/receipt",
+            "role": "customer"
+          }
+        ],
+        "responses": [
+          {
+            "status": 200,
+            "body_excerpt": "Synthetic demo evidence"
+          }
+        ],
+        "notes": "Synthetic dashboard demo finding."
+      },
+      "confidence": 0.8,
+      "timestamp": "2026-12-20T14:25:00Z"
+    },
+    {
+      "id": "F-003",
+      "title": "Suspected CWE-89 at GET /api/products/search",
+      "category": "CWE-89",
+      "cwe": "CWE-89",
+      "endpoint": "GET /api/products/search",
+      "parameter": "q",
+      "severity": "high",
+      "exploited": false,
+      "flag": null,
+      "evidence": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/api/products/search",
+            "role": "customer"
+          }
+        ],
+        "responses": [
+          {
+            "status": 200,
+            "body_excerpt": "Synthetic demo evidence"
+          }
+        ],
+        "notes": "Synthetic dashboard demo finding."
+      },
+      "confidence": 0.8,
+      "timestamp": "2026-12-20T14:29:00Z"
+    },
+    {
+      "id": "F-004",
+      "title": "Suspected CWE-200 at GET /api/debug/config",
+      "category": "CWE-200",
+      "cwe": "CWE-200",
+      "endpoint": "GET /api/debug/config",
+      "parameter": "",
+      "severity": "high",
+      "exploited": false,
+      "flag": null,
+      "evidence": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/api/debug/config",
+            "role": "customer"
+          }
+        ],
+        "responses": [
+          {
+            "status": 200,
+            "body_excerpt": "Synthetic demo evidence"
+          }
+        ],
+        "notes": "Synthetic dashboard demo finding."
+      },
+      "confidence": 0.8,
+      "timestamp": "2026-12-20T14:36:00Z"
+    }
+  ]
+}

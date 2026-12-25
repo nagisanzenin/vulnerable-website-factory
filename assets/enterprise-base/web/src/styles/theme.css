@@ -1,0 +1,11 @@
+/* Keystone Procure brand: deep teal, tighter radii, narrower sidebar. */
+:root {
+  --color-primary: #155e75;
+  --color-primary-hover: #164e63;
+  --color-primary-soft: #e2f3f7;
+  --color-primary-on-soft: #0c4a5e;
+  --radius-sm: 0.1875rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --sidebar-width: 15rem;
+}

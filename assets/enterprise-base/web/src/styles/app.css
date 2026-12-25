@@ -1,0 +1,123 @@
+.dialog--wide {
+  width: min(40rem, calc(100vw - 2rem));
+}
+
+.comment {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-3);
+}
+
+.comment__body {
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.comment__body code {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  font-size: 0.85em;
+}
+
+.mention {
+  color: var(--color-primary-on-soft);
+  background: var(--color-primary-soft);
+  border-radius: var(--radius-sm);
+  padding: 0 0.2em;
+  font-weight: 600;
+}
+
+.lines {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.lines__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6rem 9rem 7.5rem 2.25rem;
+  gap: var(--space-2);
+  align-items: end;
+}
+
+.lines__total {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  padding-bottom: var(--space-2);
+}
+
+@media (max-width: 40rem) {
+  .lines__row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .lines__row > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.budget {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.secret {
+  display: block;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.notification--unread .table__primary::before {
+  content: '';
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  vertical-align: middle;
+}
+
+.org-switch {
+  width: 100%;
+  text-align: left;
+}
+
+.table__total > * {
+  background: var(--color-surface-sunken);
+  border-bottom: 0;
+}
+
+.table__total > th {
+  color: var(--color-text);
+}
+
+.workspace-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.workspace-chip__text {
+  min-width: 0;
+}
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.text-right {
+  text-align: right;
+}
+
+.mono {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.9em;
+}

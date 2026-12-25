@@ -8,7 +8,6 @@ import re
 import sys
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "dist" / "vulnerable-website-factory.full.md"
 
@@ -27,6 +26,7 @@ SECTIONS = [
     ("references/11-deployment.md", "Local and internet-lab deployment"),
     ("references/12-app-design-craft.md", "App design craft and presentation quality"),
     ("references/13-standalone-lab.md", "Standalone single-container lab profile"),
+    ("references/14-enterprise-profile.md", "Enterprise multi-tenant profile"),
 ]
 
 TEMPLATE_FILES = [

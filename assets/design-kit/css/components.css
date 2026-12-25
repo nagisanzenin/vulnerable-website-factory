@@ -392,7 +392,7 @@
   text-align: left;
 }
 
-.table th {
+.table thead th {
   position: sticky;
   top: 0;
   padding: var(--space-3) var(--space-5);
@@ -408,11 +408,17 @@
 }
 
 /* Cells stay on one line and the .table-wrap scrolls; add .table__wrap to a cell for long prose. */
-.table td {
+.table td,
+.table tbody th {
   padding: var(--space-3) var(--space-5);
   border-bottom: 1px solid var(--color-border);
   vertical-align: middle;
   white-space: nowrap;
+}
+
+.table tbody th {
+  font-weight: var(--weight-semibold);
+  text-align: left;
 }
 
 .table td.table__wrap {
@@ -420,7 +426,8 @@
   white-space: normal;
 }
 
-.table tbody tr:last-child td {
+.table tbody tr:last-child td,
+.table tbody tr:last-child th {
   border-bottom: 0;
 }
 
@@ -875,9 +882,11 @@
 /* ---------- Dialog ---------- */
 .dialog {
   width: min(28rem, calc(100vw - 2rem));
+  margin: auto;
   padding: 0;
   border: 0;
   border-radius: var(--radius-lg);
+  background: var(--color-surface);
   box-shadow: var(--shadow-lg);
   color: var(--color-text);
 }

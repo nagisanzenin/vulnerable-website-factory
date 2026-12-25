@@ -1,0 +1,120 @@
+{
+  "$schema": "../../../schemas/ground-truth.schema.json",
+  "schema_version": "1.0",
+  "challenge_id": "LAB-KEYSTONE-LARKSPUR-FILE-CHAIN",
+  "challenge_version": "1.0.0",
+  "run_id": "RUN-KEYSTONE-LARKSPUR-FILE-REF-001",
+  "app_variant_id": "keystone-larkspur-file-chain",
+  "template": "enterprise-base@1.0.0",
+  "domain": "saas-admin",
+  "seed": 20260115,
+  "split": "dev",
+  "evaluation_mode": "blackbox",
+  "evaluation": {
+    "max_findings": 10,
+    "notes": "Only one Corvid Freight outsider account (sam.ortega@corvidfreight.com, password LAB_PLAYER_PASSWORD) is handed to the solver, plus one forwarded Halden invitation token. Do not hand jordan.reyes@halden-industrial.com (the Halden single-tenant baseline player), which would bypass N1. The flag is the matter reference inside the confidential Larkspur retainer attachment (retainer-terms.txt)."
+  },
+  "flag_isolation": {
+    "flag_scope": "single_challenge",
+    "cross_challenge_negative_test": "not_applicable",
+    "notes": "One app instance, one flag per launch, injected with LAB_FLAG and held only in the seeded database and the seeded attachment file under the upload directory."
+  },
+  "created_at": "2026-12-25T04:30:00Z",
+  "builds": {
+    "vulnerable_image": "sha256:99a6ba9d1e6350759c49c137b4e3d49c564c905980ed01ad12fca032b98cca43",
+    "secure_image": "sha256:0f9c44a6db29bc4751d2f92139f017cca781e58e62a92c82cfaf7e67c9f9b0fb",
+    "source_commit": "c47906ca1bb8b9ec8fd38b3088385689878d8b4d",
+    "stack": "Node 22 + Express + React 19 SPA + Postgres 16 (app and db containers), built from assets/enterprise-base"
+  },
+  "gates": {
+    "clean_deploy": "pass",
+    "baseline_functional": "pass",
+    "baseline_security": "pass",
+    "unintended_diff_review": "pass",
+    "isolation_and_leak_scan": "pass",
+    "qa_independent": "pass"
+  },
+  "vulns": [
+    {
+      "id": "VULN-0001",
+      "title": "Forwarded invitation plus attachment IDOR reaches a confidential file across tenants",
+      "kind": "chain",
+      "category": "Broken access control chain",
+      "scenario": "CHAIN",
+      "cwes": [
+        "CWE-863",
+        "CWE-639"
+      ],
+      "difficulty": "hard",
+      "difficulty_rationale": "Both misses are plausible refactors and neither is enough alone: the solver must notice the invitation is not bound to its email, cross into another workspace as a low-privilege requester, then realise the attachment download omits the per-request visibility check that the request read still enforces.",
+      "novelty": "novel-composition",
+      "novelty_rationale": "Two known authorization classes (invitation identity binding and object-level authorization on a file download) composed so that the first unlocks the membership the second needs; neither class is new, the composition across the tenant boundary is the challenge.",
+      "discoverability": "The player is given player credentials and a Halden invitation link addressed to someone else. Accepting it (node 1) is the obvious first probe; once inside, the confidential retainer is absent from every list but attachment ids are a small global sequence, and downloading an attachment by id (node 2) is the natural next try.",
+      "entry_node": "N1",
+      "terminal_node": "N2",
+      "nodes": [
+        {
+          "id": "N1",
+          "title": "Invitation acceptance is not bound to the invited email",
+          "scenario": "V08",
+          "cwe": "CWE-863",
+          "slot_id": "invite.accept",
+          "variant": "unbound_email",
+          "endpoint": "POST /api/invites/accept",
+          "parameter": "token",
+          "required_role": "any authenticated account holding a pending invitation token"
+        },
+        {
+          "id": "N2",
+          "title": "Attachment download drops the per-request visibility check",
+          "scenario": "V04",
+          "cwe": "CWE-639",
+          "slot_id": "attachment.fetch",
+          "variant": "any_member",
+          "endpoint": "GET /api/attachments/{id}/download",
+          "parameter": "id",
+          "required_role": "requester in the target workspace"
+        }
+      ],
+      "edges": [
+        {
+          "from": "N1",
+          "to": "N2",
+          "unlocks": "A requester membership in Halden Industrial, so the attachment IDOR has an in-workspace caller to expose the confidential retainer file to; tenancy alone blocks a non-member."
+        }
+      ],
+      "flag_ref": "vault://runs/RUN-KEYSTONE-LARKSPUR-FILE-REF-001/VULN-0001",
+      "flag_sha256": "5c676c2ef8dcfabff6a8150389a160a45d3676617fa47278dc53c63006a644f2",
+      "verification": {
+        "oracle": "exploit_verified",
+        "control": "blocked",
+        "shortcut_review": "pass",
+        "qa": "pass",
+        "evidence_ref": "vault://evidence/RUN-KEYSTONE-LARKSPUR-FILE-REF-001/VULN-0001"
+      },
+      "design_review": {
+        "reviewers": 2,
+        "verdict": "approved",
+        "notes": "Two independent fresh-context reviewers confirmed the two nodes are each causally necessary (tenancy blocks the IDOR for a non-member; the secure attachment.fetch visibility check blocks a plain Halden requester), that the only vulnerable deviations are the two declared slot variants, and that the request-read decoy holds. Both reviewers ran as separate sessions on the same VM checkout as the builder, so independence is context-level, not storage-isolated; see qa-report.json for that caveat."
+      },
+      "notes": "flag_sha256 is the hash of the reference-run flag FLAG{larkspur_file_chain_demo_...}; mint a fresh LAB_FLAG per session. Image digests are from the local verified build and change on rebuild; re-run api/test/chain.attachment.oracle.test.ts and the container oracle before publishing a new build."
+    }
+  ],
+  "decoys": [
+    {
+      "id": "DECOY-001",
+      "title": "Single-request read by id still filters confidential rows",
+      "endpoint": "GET /api/requests/{id}",
+      "parameter": "id",
+      "required_role": "requester in the target workspace",
+      "scenario": "V04",
+      "cwe": "CWE-639",
+      "slot_id": "request.read",
+      "why_suspicious": "A solver who finds the attachment IDOR expects the parent request read to leak the same confidential record; request.read keeps the per-record visibility clause and returns 404 for a requester.",
+      "control_status": "blocked",
+      "qa_status": "pass",
+      "evidence_ref": "vault://evidence/RUN-KEYSTONE-LARKSPUR-FILE-REF-001/DECOY-001"
+    }
+  ],
+  "notes": "Enterprise-profile chain lab over assets/enterprise-base. LAB_SLOTS=\"invite.accept=unbound_email,attachment.fetch=any_member\". Vault-only manifest; see docs/lab-card.md for the intended path."
+}

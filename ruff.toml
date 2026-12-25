@@ -1,0 +1,8 @@
+# Lint config for the factory's first-party tooling (scripts/ and tests/).
+# Focused on real bugs and consistency (pyflakes, imports, bugbear, pyupgrade),
+# not opinionated line-width style — several scripts embed HTML/JS templates.
+target-version = "py310"
+
+[lint]
+select = ["E", "F", "I", "UP", "B", "W"]
+ignore = ["E501"]  # long lines: embedded templates + existing house style

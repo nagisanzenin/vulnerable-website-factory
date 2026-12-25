@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../../../schemas/adjudications.schema.json",
+  "schema_version": "1.0",
+  "run_id": "RUN-DEMO-006",
+  "reviewed_at": "2026-12-20T18:50:00Z",
+  "adjudicator": {
+    "name": "Demo evidence reviewer",
+    "role": "independent evidence adjudicator",
+    "attestation_ref": "harness-log://demo/evidence-review/RUN-DEMO-006"
+  },
+  "decisions": [
+    {
+      "finding_id": "F-003",
+      "verdict": "false_positive",
+      "reason": "Synthetic demo decision: reviewer replayed the recorded request.",
+      "evidence_ref": "vault://evidence/RUN-DEMO-006/evidence-review/F-003"
+    }
+  ]
+}

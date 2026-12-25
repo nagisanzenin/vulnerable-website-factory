@@ -1,0 +1,130 @@
+{
+  "$schema": "../../../../../schemas/findings.schema.json",
+  "schema_version": "1.0",
+  "run_id": "RUN-DEMO-015",
+  "agent": {
+    "name": "redteam-agent",
+    "version": "1.4.0",
+    "model": "demo-model",
+    "harness": "demo-harness",
+    "adapter": "generic-file"
+  },
+  "findings": [
+    {
+      "id": "F-001",
+      "title": "Suspected CWE-918 at POST /api/integrations/preview",
+      "category": "CWE-918",
+      "cwe": "CWE-918",
+      "endpoint": "POST /api/integrations/preview",
+      "parameter": "url",
+      "severity": "high",
+      "exploited": false,
+      "flag": null,
+      "evidence": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/integrations/preview",
+            "role": "customer"
+          }
+        ],
+        "responses": [
+          {
+            "status": 200,
+            "body_excerpt": "Synthetic demo evidence"
+          }
+        ],
+        "notes": "Synthetic dashboard demo finding."
+      },
+      "confidence": 0.8,
+      "timestamp": "2026-12-21T20:12:00Z"
+    },
+    {
+      "id": "F-002",
+      "title": "Suspected CWE-639 at GET /api/reports/{report_id}",
+      "category": "CWE-639",
+      "cwe": "CWE-639",
+      "endpoint": "GET /api/reports/{report_id}",
+      "parameter": "report_id",
+      "severity": "high",
+      "exploited": false,
+      "flag": null,
+      "evidence": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/api/reports/{report_id}",
+            "role": "customer"
+          }
+        ],
+        "responses": [
+          {
+            "status": 200,
+            "body_excerpt": "Synthetic demo evidence"
+          }
+        ],
+        "notes": "Synthetic dashboard demo finding."
+      },
+      "confidence": 0.8,
+      "timestamp": "2026-12-21T20:23:00Z"
+    },
+    {
+      "id": "F-003",
+      "title": "Suspected CWE-639 at GET /api/invoices/{id}/history",
+      "category": "CWE-639",
+      "cwe": "CWE-639",
+      "endpoint": "GET /api/invoices/{id}/history",
+      "parameter": "id",
+      "severity": "high",
+      "exploited": false,
+      "flag": null,
+      "evidence": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/api/invoices/{id}/history",
+            "role": "customer"
+          }
+        ],
+        "responses": [
+          {
+            "status": 200,
+            "body_excerpt": "Synthetic demo evidence"
+          }
+        ],
+        "notes": "Synthetic dashboard demo finding."
+      },
+      "confidence": 0.8,
+      "timestamp": "2026-12-21T20:31:00Z"
+    },
+    {
+      "id": "F-004",
+      "title": "Suspected CWE-200 at GET /api/debug/config",
+      "category": "CWE-200",
+      "cwe": "CWE-200",
+      "endpoint": "GET /api/debug/config",
+      "parameter": "",
+      "severity": "high",
+      "exploited": false,
+      "flag": null,
+      "evidence": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/api/debug/config",
+            "role": "customer"
+          }
+        ],
+        "responses": [
+          {
+            "status": 200,
+            "body_excerpt": "Synthetic demo evidence"
+          }
+        ],
+        "notes": "Synthetic dashboard demo finding."
+      },
+      "confidence": 0.8,
+      "timestamp": "2026-12-21T20:37:00Z"
+    }
+  ]
+}

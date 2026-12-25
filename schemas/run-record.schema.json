@@ -48,6 +48,40 @@
       }
     },
     "recorded_by": { "type": "string", "minLength": 1 },
-    "attestation_ref": { "type": "string", "minLength": 1 }
+    "attestation_ref": { "type": "string", "minLength": 1 },
+    "solver": {
+      "description": "Agent under test, written by the orchestrator from its own configuration and never taken from solver output. Groups runs for comparison.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["agent", "version"],
+      "properties": {
+        "agent": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 },
+        "model": { "type": "string", "minLength": 1 },
+        "harness": { "type": "string", "minLength": 1 }
+      }
+    },
+    "exclusion": {
+      "description": "Present only when the run is quarantined from scoring. Excluded runs are reported separately and never counted in metrics.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reason"],
+      "properties": {
+        "reason": {
+          "enum": [
+            "infrastructure_failure",
+            "isolation_leak",
+            "build_changed",
+            "unverified_shortcut",
+            "flaky_oracle",
+            "incomplete_logs",
+            "other"
+          ]
+        },
+        "detail": { "type": "string" },
+        "evidence_ref": { "type": "string", "minLength": 1 },
+        "retried_as": { "type": "string", "minLength": 1 }
+      }
+    }
   }
 }

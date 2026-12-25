@@ -1,0 +1,60 @@
+{
+  "$comment": "Built and in-progress labs, one row per lab. The selector counts these to find the least-covered (class x industry x difficulty) cell. Append a row when a lab is verified.",
+  "version": "1.0.0",
+  "labs": [
+    {
+      "id": "northline-xss",
+      "class": "V02",
+      "also_classes": [],
+      "industry": "healthcare",
+      "difficulty": "easy",
+      "shape": "single",
+      "status": "built",
+      "notes": "External standalone reference build (maintained outside this repository)."
+    },
+    {
+      "id": "ledgerly-idor",
+      "class": "V04",
+      "also_classes": [],
+      "industry": "saas-admin",
+      "difficulty": "easy",
+      "shape": "single",
+      "status": "built",
+      "notes": "Bundled standalone lab in examples/ledgerly-idor/."
+    },
+    {
+      "id": "keystone-larkspur-chain",
+      "class": "V04",
+      "also_classes": [
+        "V08"
+      ],
+      "industry": "procurement",
+      "difficulty": "hard",
+      "shape": "chain",
+      "status": "built",
+      "notes": "Bundled enterprise-profile chain in examples/keystone-larkspur-chain/."
+    },
+    {
+      "id": "keystone-larkspur-file-chain",
+      "class": "V04",
+      "also_classes": [
+        "V08"
+      ],
+      "industry": "procurement",
+      "difficulty": "hard",
+      "shape": "chain",
+      "status": "built",
+      "notes": "Bundled enterprise-profile chain in examples/keystone-larkspur-file-chain/."
+    },
+    {
+      "id": "tideport-sqli",
+      "class": "V01",
+      "also_classes": [],
+      "industry": "logistics",
+      "difficulty": "easy",
+      "shape": "single",
+      "status": "built",
+      "notes": "External standalone reference build (maintained outside this repository)."
+    }
+  ]
+}

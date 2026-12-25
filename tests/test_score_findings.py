@@ -5,12 +5,11 @@ from __future__ import annotations
 import copy
 import io
 import json
-import tempfile
 import sys
+import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
-
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
@@ -19,7 +18,6 @@ if str(SCRIPTS) not in sys.path:
 
 import score_findings as sf  # noqa: E402
 from _common import endpoints_match, route_key  # noqa: E402
-
 
 EXAMPLES = ROOT / "examples" / "northstar-bank"
 

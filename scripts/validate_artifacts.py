@@ -26,9 +26,10 @@ import argparse
 import json
 import re
 import sys
+from collections.abc import Iterable
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 try:  # direct script execution puts scripts/ on sys.path
     from _common import (
@@ -104,6 +105,7 @@ _FORBIDDEN_FLAG_KEYS = {"flag", "flag_value", "raw_flag", "plaintext_flag", "sec
 _CERTIFICATION_IGNORED_TOP_LEVEL = {
     "run_id",
     "campaign_id",
+    "domain",
     "split",
     "evaluation_mode",
     "evaluation",
@@ -150,6 +152,17 @@ def _type_matches(value: Any, expected: str) -> bool:
     if expected == "null":
         return value is None
     raise SchemaDefinitionError(f"Unsupported JSON Schema type: {expected!r}")
+
+
+def _ecma_end_anchor(pattern: str) -> str:
+    """Convert an unescaped trailing '$' to '\\Z' so trailing newlines are rejected."""
+
+    if not pattern.endswith("$"):
+        return pattern
+    backslashes = len(pattern) - 1 - len(pattern[:-1].rstrip("\\"))
+    if backslashes % 2 == 0:
+        return pattern[:-1] + r"\Z"
+    return pattern
 
 
 def _resolve_ref(ref: str, root_schema: dict[str, Any]) -> dict[str, Any]:
@@ -208,8 +221,10 @@ def _schema_node_errors(
         if "maxLength" in schema and len(instance) > schema["maxLength"]:
             errors.append(f"{path}: longer than maxLength {schema['maxLength']}")
         if "pattern" in schema:
-            if re.search(schema["pattern"], instance) is None:
-                errors.append(f"{path}: does not match pattern {schema['pattern']!r}")
+            pattern = schema["pattern"]
+            compiled = _ecma_end_anchor(pattern)
+            if re.search(compiled, instance) is None:
+                errors.append(f"{path}: does not match pattern {pattern!r}")
 
     if isinstance(instance, (int, float)) and not isinstance(instance, bool):
         if "minimum" in schema and instance < schema["minimum"]:
@@ -364,7 +379,6 @@ def certification_digest(truth: dict[str, Any]) -> str:
         if key not in _CERTIFICATION_IGNORED_TOP_LEVEL
         and key
         in {
-            "schema_version",
             "challenge_id",
             "challenge_version",
             "app_variant_id",
@@ -709,34 +723,72 @@ def semantic_adjudications_errors(
     if duplicates:
         errors.append(f"duplicate adjudication decisions for: {duplicates}")
 
-    if findings is not None:
-        known_ids = {finding.get("id") for finding in findings.get("findings", [])}
+    known_ids: set[Any] | None = None
+    if isinstance(findings, dict) and isinstance(findings.get("findings"), list):
+        known_ids = {
+            finding.get("id")
+            for finding in findings["findings"]
+            if isinstance(finding, dict)
+        }
         unknown = sorted(set(finding_ids) - known_ids)
         if unknown:
             errors.append(f"adjudications reference unknown finding ids: {unknown}")
-        for decision in decisions:
-            duplicate_of = decision.get("duplicate_of")
-            if decision.get("verdict") == "duplicate":
-                if not duplicate_of:
-                    errors.append(
-                        f"duplicate adjudication for {decision.get('finding_id')!r} "
-                        "must name duplicate_of"
-                    )
-                elif duplicate_of == decision.get("finding_id"):
-                    errors.append(
-                        f"adjudication for {decision.get('finding_id')!r} cannot be a "
-                        "duplicate of itself"
-                    )
-                elif duplicate_of not in known_ids:
-                    errors.append(
-                        f"adjudication for {decision.get('finding_id')!r} names unknown "
-                        f"duplicate_of {duplicate_of!r}"
-                    )
-            elif duplicate_of is not None and duplicate_of not in known_ids:
+
+    decisions_by_id: dict[Any, dict[str, Any]] = {}
+    for decision in decisions:
+        fid = decision.get("finding_id")
+        if fid not in decisions_by_id:
+            decisions_by_id[fid] = decision
+        duplicate_of = decision.get("duplicate_of")
+        if decision.get("verdict") == "duplicate":
+            if not duplicate_of:
                 errors.append(
-                    f"adjudication for {decision.get('finding_id')!r} names unknown "
-                    f"duplicate_of {duplicate_of!r}"
+                    f"duplicate adjudication for {fid!r} must name duplicate_of"
                 )
+            elif duplicate_of == fid:
+                errors.append(
+                    f"adjudication for {fid!r} cannot be a duplicate of itself"
+                )
+            elif known_ids is not None and duplicate_of not in known_ids:
+                errors.append(
+                    f"adjudication for {fid!r} names unknown duplicate_of {duplicate_of!r}"
+                )
+        elif (
+            duplicate_of is not None
+            and known_ids is not None
+            and duplicate_of not in known_ids
+        ):
+            errors.append(
+                f"adjudication for {fid!r} names unknown duplicate_of {duplicate_of!r}"
+            )
+
+    for decision in decisions:
+        if decision.get("verdict") != "duplicate":
+            continue
+        start_id = decision.get("finding_id")
+        target = decision.get("duplicate_of")
+        if not target or target == start_id:
+            continue
+        visited = {start_id}
+        current = target
+        while True:
+            if current in visited:
+                errors.append(
+                    f"adjudication duplicate_of chain for {start_id!r} contains a cycle"
+                )
+                break
+            next_decision = decisions_by_id.get(current)
+            if next_decision is None or next_decision.get("verdict") != "duplicate":
+                break
+            visited.add(current)
+            next_target = next_decision.get("duplicate_of")
+            if not next_target:
+                errors.append(
+                    f"adjudication duplicate_of chain for {start_id!r} must terminate "
+                    "at a finding not adjudicated as duplicate"
+                )
+                break
+            current = next_target
     return errors
 
 
@@ -755,9 +807,11 @@ def validate_qa_shape(data: Any) -> list[str]:
     return validate_shape(data, load_schema("qa-report.schema.json"))
 
 
-def semantic_qa_errors(
+def qa_binding_errors(
     data: dict[str, Any], truth: dict[str, Any] | None = None
 ) -> list[str]:
+    """Structural and manifest-binding checks independent of publication verdict."""
+
     errors: list[str] = []
     if truth is not None:
         if data.get("challenge_id") != truth.get("challenge_id"):
@@ -777,7 +831,20 @@ def semantic_qa_errors(
                 "QA artifacts.challenge_certification_sha256 does not match the "
                 "challenge definition digest; re-run QA for this challenge version"
             )
+    gates = [check.get("gate") for check in data.get("checks", [])]
+    duplicates = sorted({g for g in gates if gates.count(g) > 1})
+    if duplicates:
+        errors.append(f"duplicate QA gate entries: {duplicates}")
+    unexpected = sorted(set(gates) - set(REQUIRED_QA_GATES))
+    if unexpected:
+        errors.append(f"unknown QA gates: {unexpected}")
+    return errors
 
+
+def qa_publication_errors(data: dict[str, Any]) -> list[str]:
+    """Publication-readiness checks on a structurally valid QA report."""
+
+    errors: list[str] = []
     if data.get("verdict") != "PASS":
         errors.append(
             f"QA verdict is {data.get('verdict')!r}; publication requires PASS"
@@ -793,15 +860,9 @@ def semantic_qa_errors(
         errors.append("QA reviewer session_id must differ from builder_session_id")
 
     gates = [check.get("gate") for check in data.get("checks", [])]
-    duplicates = sorted({g for g in gates if gates.count(g) > 1})
-    if duplicates:
-        errors.append(f"duplicate QA gate entries: {duplicates}")
     missing = sorted(set(REQUIRED_QA_GATES) - set(gates))
     if missing:
         errors.append(f"missing required QA gates: {missing}")
-    unexpected = sorted(set(gates) - set(REQUIRED_QA_GATES))
-    if unexpected:
-        errors.append(f"unknown QA gates: {unexpected}")
     for check in data.get("checks", []):
         if check.get("status") != "PASS":
             errors.append(
@@ -814,6 +875,21 @@ def semantic_qa_errors(
                 f"{issue.get('severity')} QA issue {issue.get('id')!r} must be "
                 "'verified' by QA before publication (not merely fixed or open)"
             )
+    return errors
+
+
+def semantic_qa_errors(
+    data: dict[str, Any], truth: dict[str, Any] | None = None
+) -> list[str]:
+    return qa_binding_errors(data, truth) + qa_publication_errors(data)
+
+
+def validate_qa_binding(data: Any, truth: dict[str, Any] | None = None) -> list[str]:
+    """Validate QA report schema and manifest binding without requiring PASS."""
+
+    errors = validate_shape(data, load_schema("qa-report.schema.json"))
+    if not errors and isinstance(data, dict):
+        errors.extend(qa_binding_errors(data, truth))
     return errors
 
 
@@ -890,8 +966,10 @@ def semantic_run_record_errors(
                     f"run-record received_at[{finding_id!r}] is outside the run window"
                 )
 
-    if findings is not None:
-        known_finding_ids = {f.get("id") for f in findings.get("findings", [])}
+    if isinstance(findings, dict) and isinstance(findings.get("findings"), list):
+        known_finding_ids = {
+            f.get("id") for f in findings["findings"] if isinstance(f, dict)
+        }
         unknown = sorted(set(data.get("received_at", {})) - known_finding_ids)
         if unknown:
             errors.append(
@@ -951,6 +1029,13 @@ def semantic_deployment_errors(
         errors.append("internet_lab deployment must have public_ingress = true")
     if mode == "local_isolated" and public_ingress is not False:
         errors.append("local_isolated deployment must have public_ingress = false")
+    if mode == "internet_lab":
+        for url_field in ("target_url", "health_url"):
+            url = data.get(url_field, "")
+            if not isinstance(url, str) or not url.startswith("https://"):
+                errors.append(
+                    f"internet_lab deployment {url_field} must use https://"
+                )
 
     provider = data.get("provider")
     if mode == "internet_lab" and provider not in {
@@ -978,12 +1063,23 @@ def semantic_deployment_errors(
             errors.append("stopped/expired deployment must have teardown_verified = true")
         if not data.get("stopped_at"):
             errors.append("stopped/expired deployment must record stopped_at")
-    if status == "active" and data.get("teardown_verified") is True:
-        errors.append("an active deployment cannot already be teardown_verified")
+    if status == "active":
+        if data.get("teardown_verified") is True:
+            errors.append("an active deployment cannot already be teardown_verified")
+        if data.get("stopped_at") is not None:
+            errors.append("an active deployment must have stopped_at = null")
     if data.get("stopped_at"):
         stopped = _parse_iso8601(data["stopped_at"])
         if stopped is None or stopped.tzinfo is None:
             errors.append("deployment-record stopped_at must include a timezone offset")
+        elif start is not None and start.tzinfo is not None:
+            try:
+                if stopped < start:
+                    errors.append(
+                        "deployment-record stopped_at cannot be before started_at"
+                    )
+            except TypeError:
+                errors.append("deployment-record has incompatible timezone awareness")
 
     return errors
 
@@ -1082,6 +1178,7 @@ def main(argv: list[str] | None = None) -> int:
 
     failed = False
     truth_valid = False
+    findings_valid = False
     try:
         if truth is not None:
             truth_errors = validate_truth(truth)
@@ -1095,6 +1192,7 @@ def main(argv: list[str] | None = None) -> int:
                 findings_errors = validate_findings(findings, truth)
             _print_result("findings", findings_errors)
             failed = failed or bool(findings_errors)
+            findings_valid = not findings_errors
         if qa is not None:
             if truth is not None and not truth_valid:
                 qa_errors = validate_qa_shape(qa)
@@ -1107,7 +1205,7 @@ def main(argv: list[str] | None = None) -> int:
                 record_errors = validate_run_record_shape(run_record)
             else:
                 record_errors = validate_run_record(
-                    run_record, truth, findings if isinstance(findings, dict) else None
+                    run_record, truth, findings if findings_valid else None
                 )
             _print_result("run-record", record_errors)
             failed = failed or bool(record_errors)
@@ -1118,7 +1216,7 @@ def main(argv: list[str] | None = None) -> int:
                 adjudication_errors = validate_adjudications(
                     adjudications,
                     truth,
-                    findings if isinstance(findings, dict) else None,
+                    findings if findings_valid else None,
                 )
             _print_result("adjudications", adjudication_errors)
             failed = failed or bool(adjudication_errors)

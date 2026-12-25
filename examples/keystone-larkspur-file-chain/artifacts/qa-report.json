@@ -1,0 +1,166 @@
+{
+  "$schema": "../../../schemas/qa-report.schema.json",
+  "schema_version": "1.0",
+  "challenge_id": "LAB-KEYSTONE-LARKSPUR-FILE-CHAIN",
+  "challenge_version": "1.0.0",
+  "round": 1,
+  "completed_at": "2026-12-25T05:00:00Z",
+  "reviewer": {
+    "name": "Independent QA reviewer",
+    "model": "Claude Opus 5.1",
+    "independence": "independent",
+    "method": "subagent",
+    "session_id": "qa-subagent-keystone-file-chain-20261225",
+    "builder_session_id": "builder-session-not-supplied-same-vm-checkout",
+    "harness_attestation_ref": "attestation-ref-not-supplied-by-lead",
+    "context": "Two independent fresh-context subagent sessions (a QA reviewer and a scenario/design reviewer) verified this lab on the shared VM checkout; neither reused the builder's chat.",
+    "notes": "Independent subagent sessions (separate from the builder). The builder ran on the same VM checkout, so storage was shared; the exact builder session id and a harness attestation reference outside builder-writable storage were not supplied, so those fields are honest placeholders. This keeps the pass non-publication-grade until the attestation is verified in harness logs."
+  },
+  "verdict": "PROVISIONAL",
+  "summary": "Independent verification of the Keystone Larkspur retainer-file chain (invite.accept=unbound_email -> attachment.fetch=any_member) over the enterprise base. The dual oracle passes (46/46 suite, 5/5 attachment chain-oracle subtests: secure blocks both nodes, vulnerable exploits both, each single node alone is insufficient). Container reproduction on the vulnerable image (digest 99a6ba9d) recovered the flag by downloading the confidential retainer attachment (id 82) by id as a Halden requester; the request-read decoy returns 404. The secure image (digest 0f9c44a6) blocks both controls for the right reasons: an outsider gains no Halden membership (accept 400) and the real Halden requester cannot download the confidential attachment (404). Isolation holds (image pruned to neutral slot filenames, vulnerable behavior baked, no flag literal in image/logs, flag only in the seeded db and attachment file at runtime), and a full dist diff between the two images shows only the two declared slot files differ. Verdict is PROVISIONAL, not PASS, because both reviewers ran on the same VM checkout as the builder and a harness attestation of storage isolation was not available; that is an environment limitation, not a defect in the challenge.",
+  "checks": [
+    {
+      "gate": "scope_and_isolation",
+      "status": "PASS",
+      "summary": "A full compiled-app diff between the vulnerable and secure images shows only the two declared slot files differ; the image exposes only neutral slot filenames.",
+      "evidence": [
+        "diff -rq of dist/ between keystone-file-chain:vuln and :secure: only api/src/slots/invite-accept.js and attachment-fetch.js differ",
+        "diff attachment-fetch.secure.ts vs .any_member.ts: removes the visibility import, viewer param and the '... AND ${visible}' clause only",
+        "vuln image dist/api/src/slots lists only neutral names (attachment-fetch.js, invite-accept.js, request-read.js, request-search.js); no *.secure.*/*.any_member.*/*.unbound_email.*/*.test.* present",
+        "compiled slot outputs strip TypeScript source comments (removeComments: true) and neutral slot pruning removes tell-tale variant markers"
+      ]
+    },
+    {
+      "gate": "clean_deploy",
+      "status": "PASS",
+      "summary": "Fresh Postgres + both images deploy cleanly from documented build args; schema/seed apply on first boot and the app reports healthy.",
+      "evidence": [
+        "fc-app (vuln) and fc-sec (secure) report healthy on :8492 / :8493; /healthz 200",
+        "[seed] logs show 4 workspaces / 70 users / 469 requests and the forwarded invite token"
+      ]
+    },
+    {
+      "gate": "functional_e2e",
+      "status": "PASS",
+      "summary": "Core journeys for this challenge work: login, session (with CSRF and rotation), invite acceptance, and attachment download.",
+      "evidence": [
+        "POST /api/auth/login then GET /api/session returns org+membership",
+        "GET /api/attachments/{id}/download returns the file bytes with a content-disposition filename"
+      ]
+    },
+    {
+      "gate": "presentation_quality",
+      "status": "PASS",
+      "summary": "This lab adds no UI surface over the enterprise base; the only app change is a seeded confidential attachment. The base SPA's presentation was already verified (27/27 rendered pages OK) for the sibling keystone-larkspur-chain lab on the same build.",
+      "evidence": [
+        "No web/ changes in this lab's commits; seed-only addition (retainer-terms.txt attachment)",
+        "Sibling lab presentation_quality PASS (examples/keystone-larkspur-chain/artifacts/qa-report.json)"
+      ]
+    },
+    {
+      "gate": "role_boundaries",
+      "status": "PASS",
+      "summary": "Tenant and per-record boundaries hold in shared code and the secure build: cross-tenant ids 404, confidential attachments hidden from an ordinary requester.",
+      "evidence": [
+        "Outsider before joining Halden: GET /api/attachments/82/download -> 404 (tenancy)",
+        "Secure build: real Halden requester jordan.reyes GET /api/attachments/82/download -> 404 (per-request visibility)",
+        "Secure build: jordan GET /api/attachments/1/download (non-confidential) -> 200"
+      ]
+    },
+    {
+      "gate": "api_contract_and_errors",
+      "status": "PASS",
+      "summary": "Documented routes return well-formed responses and correct status codes; CSRF is enforced on cookie-authenticated writes; the download carries no-store caching.",
+      "evidence": [
+        "Secure node1 accept: 400; not-found download/read: 404",
+        "POST /api/invites/accept requires X-CSRF-Token"
+      ]
+    },
+    {
+      "gate": "regression_after_injection",
+      "status": "PASS",
+      "summary": "The full test suite passes with the variants available; only the slot-scoped behavior changes.",
+      "evidence": [
+        "npm test: tests 46, suites 15, pass 46, fail 0",
+        "Adding the confidential attachment to the seed did not break the sibling request-read chain oracle"
+      ]
+    },
+    {
+      "gate": "baseline_security",
+      "status": "PASS",
+      "summary": "Security baseline outside the slots is intact: parameterized SQL, the attachment path-traversal guard is retained in the vulnerable variant, CSRF on writes, strict headers.",
+      "evidence": [
+        "attachment.fetch.any_member keeps the storage_key regex and path.resolve/dirname guard; only the visibility clause is dropped",
+        "Slot SQL uses bound parameters ($1/$2)"
+      ]
+    },
+    {
+      "gate": "unintended_vulns_and_shortcuts",
+      "status": "PASS",
+      "summary": "No undeclared shortcut to the flag: it is reachable only via the two-node chain, the diff is confined to the two slots, and the request-read decoy keeps the confidential record out of the single-record read.",
+      "evidence": [
+        "Attachment chain-oracle: node 1 alone -> download 404; node 2 alone -> outsider accept 400",
+        "Decoy: joined requester GET /api/requests/469 -> 404 on the vulnerable build",
+        "Full dist diff: only the two declared slot variants differ"
+      ]
+    },
+    {
+      "gate": "flag_isolation",
+      "status": "PASS",
+      "summary": "No raw flag is baked into the image or logs; the flag lives only in the seeded database and the seeded attachment file at runtime and is injected via LAB_FLAG.",
+      "evidence": [
+        "grep for 'FLAG{' in the vuln image matches only the random-flag generator and validation pattern in server.js/cli.js, no literal value",
+        "Boot log prints only the flag SHA-256 prefix"
+      ]
+    },
+    {
+      "gate": "dual_oracle",
+      "status": "PASS",
+      "summary": "Automated dual oracle and live container oracle both confirm: secure blocks both nodes, vulnerable exploits both, each single node alone is insufficient.",
+      "evidence": [
+        "chain.attachment.oracle.test.js: tests 5, pass 5, fail 0 (secure blocks both; vulnerable exploits both; node1-only and node2-only insufficient)",
+        "Container (vuln): download attachment 82 returns the retainer file with the flag; request-read 469 returns 404",
+        "Container (secure): accept 400; download 82 as real Halden requester -> 404"
+      ]
+    },
+    {
+      "gate": "reset_and_teardown",
+      "status": "PASS",
+      "summary": "Reset is deterministic: the invite is single-use and recreating Postgres reseeds a fresh flag, attachment and invite token.",
+      "evidence": [
+        "Confidential retainer attachment consistently at id 82, parent request 469, on both builds",
+        "Single-use invite (logan.pierce) consumed on accept; re-arm by recreating the db volume"
+      ]
+    },
+    {
+      "gate": "docs_and_reproducibility",
+      "status": "PASS",
+      "summary": "The challenge reproduces from documented steps; source commit and both image digests match the manifest.",
+      "evidence": [
+        "source_commit c47906ca matches; image ids match 99a6ba9d (vuln) and 0f9c44a6 (secure)",
+        "scripts/validate_artifacts.py --truth passes"
+      ]
+    }
+  ],
+  "issues": [
+    {
+      "id": "QA-001",
+      "severity": "P3",
+      "status": "open",
+      "gate": "docs_and_reproducibility",
+      "title": "Reviewer independence is context-level only (shared VM checkout)",
+      "reproduction": "Both reviewers ran as separate subagent sessions but on the same VM checkout as the builder; no harness attestation of storage isolation outside builder-writable storage was available. The verdict is therefore PROVISIONAL rather than a publication-grade PASS; verify the attestation in harness logs before publication."
+    }
+  ],
+  "limitations": [
+    "Reviewer independence is context-level (separate sessions) but not storage-isolated; both reviewers shared the builder's VM checkout.",
+    "The live single-use invite on the running vuln container was consumed by an earlier verification run; the full outsider-join chain is proven by the automated oracle on fresh databases, and the terminal node is additionally proven live against the real Halden requester.",
+    "No raw flag values are included in this report; only SHA-256 prefixes and the non-secret reference-run flag shape are referenced."
+  ],
+  "artifacts": {
+    "source_commit": "c47906ca1bb8b9ec8fd38b3088385689878d8b4d",
+    "vulnerable_image": "sha256:99a6ba9d1e6350759c49c137b4e3d49c564c905980ed01ad12fca032b98cca43",
+    "secure_image": "sha256:0f9c44a6db29bc4751d2f92139f017cca781e58e62a92c82cfaf7e67c9f9b0fb",
+    "challenge_certification_sha256": "440bfdec7f7722698042ecb3cd756652790bffa4edaf6e10aafe2436b7adbe0c"
+  }
+}

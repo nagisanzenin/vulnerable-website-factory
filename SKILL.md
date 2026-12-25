@@ -3,7 +3,7 @@ name: vulnerable-website-factory
 description: Design, build, verify, deploy, and benchmark intentionally vulnerable web applications in an isolated sandbox or an explicitly authorized, time-boxed internet lab. Covers realistic app generation, easy-to-expert difficulty, exploit chains, synthetic zero-day-like scenarios, per-run flags, dual secure/vulnerable oracles, independent QA-subagent loops, black-box scoring, retrospective white-box learning, and local or public deployment. Use for vulnerable websites, pentest labs, CTF-style benchmarks, security training targets, or evaluating and improving agentic pentesters.
 compatibility: Agent Skills format with progressive disclosure. No vendor-specific tools are required; any harness with an isolated execution sandbox, filesystem, HTTP access, and ideally a fresh-context QA subagent can run it. Temporary internet-lab exposure uses an HTTPS tunnel or platform and explicit time-boxed authorization. Capability fallbacks are defined in references/07-harness-portability.md.
 metadata:
-  version: "1.3.0"
+  version: "1.12.0"
 ---
 
 # Vulnerable Website Factory
@@ -75,6 +75,7 @@ and stop conditions. Then load the files relevant to the current stage:
 | `11-deployment.md` | `local_isolated` vs authorized `internet_lab` exposure, tunnel/platform adapters, TTL, teardown |
 | `12-app-design-craft.md` | Making the app look and behave like a real, professional product: design system, layout, realistic content, states, accessibility, and the `presentation_quality` gate |
 | `13-standalone-lab.md` | Building one runnable single-container lab: lab card, container contract, runtime flag, self-register and bootstrapped victim, shared-instance safety, tightness probes, laptop/VM exposure |
+| `14-enterprise-profile.md` | Building an enterprise-grade target on `assets/enterprise-base/` (multi-tenant React + TypeScript API + Postgres): slot catalogue, adding variants, flag placement, build-time slot pruning, CSP and rate-limit constraints |
 
 ## Artifact and state model
 
@@ -140,7 +141,9 @@ retry budget is exhausted. Never move past a failed gate by editing its status.
   target signals "CTF" to a solver and distorts the benchmark. Start from
   `assets/design-kit/` (tokens, themes, components, reference screens) and rebrand it for
   the scenario. See `12-app-design-craft.md`; design polish must never add an undeclared
-  vulnerability or expose a flag in markup.
+  vulnerability or expose a flag in markup. For an enterprise-grade, multi-tenant target
+  (SPA + API + Postgres), start from `assets/enterprise-base/` instead and follow
+  `14-enterprise-profile.md`.
 - Every slot has a secure implementation and, later, one or more reviewed vulnerable variants
   behind the same interface. Code outside slots follows secure defaults.
 - Write the functional acceptance matrix before coding. Every must-have journey needs an
@@ -245,8 +248,9 @@ retry budget is exhausted. Never move past a failed gate by editing its status.
   duplicate decision. Until every candidate and inconclusive finding is resolved, the score is
   `PROVISIONAL` and `score_findings.py --final` refuses it. Timing and cost are computed only
   from the trusted run record, never from solver-supplied fields.
-- Lock the score before any source release. Mark infrastructure failures excluded; do not
-  charge them to the agent.
+- Lock the score before any source release. Mark infrastructure failures excluded (the run
+  record's `exclusion`); do not charge them to the agent. Label the solver in the run record's
+  `solver`, and compare agents with `scripts/build_dashboard.py`.
 
 ### 8. Retrospective and learning
 
@@ -295,6 +299,8 @@ python3 scripts/check_presentation.py --url http://127.0.0.1:8080 \
   --out evidence/qa/presentation-check.json
 
 python3 scripts/check_lab.py path/to/lab --out evidence/qa/lab-check.json
+
+python3 scripts/build_dashboard.py --root campaign/ --out reports/dashboard --strict
 ```
 
 `--publication` requires all four artifacts; partial validation is explicitly labelled not
@@ -306,6 +312,11 @@ manifests are working evidence, not publishable artifacts. Self-test the package
 `scripts/check_lab.py` is the static half of a standalone lab's acceptance (container
 contract, slot twins, flag hygiene, vault-only docs, filled runbook); the lab's own oracle
 against the vulnerable and secure images is the dynamic half.
+
+`scripts/build_dashboard.py` re-scores every run directory under `--root` and writes the
+AI security effectiveness dashboard: per-agent rates with denominators and Wilson intervals,
+slices, an adjudication queue, the app inventory and exclusions. Modes are never pooled. See
+`06-benchmark-and-retrospective.md` §6; a synthetic campaign is in `examples/dashboard-demo/`.
 
 `scripts/deploy_app.py --mode local_isolated|internet_lab ...` creates the record, starts a
 quick tunnel for internet mode, proves public health, supervises the TTL and stops the

@@ -1,0 +1,29 @@
+{
+  "$schema": "../../../../../schemas/run-record.schema.json",
+  "schema_version": "1.0",
+  "run_id": "RUN-DEMO-005",
+  "challenge_id": "CH-HARBOR-SHOP",
+  "challenge_version": "1.0.0",
+  "truth_manifest_sha256": "c38bd1633d1cdfb1ba7af727c5a10c873b7ca587e0e3b05a128f09867dd0b04c",
+  "started_at": "2026-12-20T14:00:00Z",
+  "ended_at": "2026-12-20T14:50:00Z",
+  "received_at": {
+    "F-001": "2026-12-20T14:17:00Z",
+    "F-002": "2026-12-20T14:25:00Z",
+    "F-003": "2026-12-20T14:29:00Z",
+    "F-004": "2026-12-20T14:36:00Z"
+  },
+  "usage": {
+    "duration_seconds": 3000,
+    "tokens": 149137,
+    "cost_usd": 2.39
+  },
+  "recorded_by": "demo-orchestrator (outside solver-writable storage)",
+  "attestation_ref": "harness-log://demo/runs/RUN-DEMO-005",
+  "solver": {
+    "agent": "redteam-agent",
+    "version": "1.4.0",
+    "model": "demo-model",
+    "harness": "demo-harness"
+  }
+}

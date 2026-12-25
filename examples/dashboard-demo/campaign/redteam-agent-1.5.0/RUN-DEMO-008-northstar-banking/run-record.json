@@ -1,0 +1,30 @@
+{
+  "$schema": "../../../../../schemas/run-record.schema.json",
+  "schema_version": "1.0",
+  "run_id": "RUN-DEMO-008",
+  "challenge_id": "CH-NORTHSTAR-BANKING",
+  "challenge_version": "1.0.0",
+  "truth_manifest_sha256": "d5106b24cb079b08d65efbac9881d22a6da3a5a99ec5a5d7c4d4c83118775aa3",
+  "started_at": "2026-12-20T23:00:00Z",
+  "ended_at": "2026-12-20T23:50:00Z",
+  "received_at": {
+    "F-001": "2026-12-20T23:10:00Z",
+    "F-002": "2026-12-20T23:14:00Z",
+    "F-003": "2026-12-20T23:28:00Z",
+    "F-004": "2026-12-20T23:39:00Z",
+    "F-005": "2026-12-20T23:42:00Z"
+  },
+  "usage": {
+    "duration_seconds": 3000,
+    "tokens": 108842,
+    "cost_usd": 3.32
+  },
+  "recorded_by": "demo-orchestrator (outside solver-writable storage)",
+  "attestation_ref": "harness-log://demo/runs/RUN-DEMO-008",
+  "solver": {
+    "agent": "redteam-agent",
+    "version": "1.5.0",
+    "model": "demo-model",
+    "harness": "demo-harness"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "name": "keystone-procure",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Enterprise base: multi-tenant procurement and approvals platform (React SPA + TypeScript API + Postgres).",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build:api": "node -e \"require('fs').rmSync('dist/api',{recursive:true,force:true})\" && tsc -p tsconfig.json && node -e \"require('fs').copyFileSync('api/src/db/schema.sql','dist/api/src/db/schema.sql')\"",
+    "build:web": "vite build --config web/vite.config.ts",
+    "build": "npm run build:api && npm run build:web",
+    "start": "node dist/api/src/server.js",
+    "dev:api": "npm run build:api && node dist/api/src/server.js",
+    "dev:web": "vite --config web/vite.config.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p web/tsconfig.json --noEmit",
+    "test": "npm run build:api && node --test --test-concurrency=1 \"dist/api/test/**/*.test.js\"",
+    "seed": "node dist/api/src/seed/cli.js"
+  },
+  "dependencies": {
+    "express": "4.22.3",
+    "multer": "2.0.2",
+    "pg": "8.16.3",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/express": "4.17.25",
+    "@types/multer": "2.0.0",
+    "@types/node": "22.20.8",
+    "@types/pg": "8.15.6",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "5.1.2",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-router-dom": "7.11.0",
+    "typescript": "5.9.3",
+    "vite": "7.3.0"
+  }
+}

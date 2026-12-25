@@ -1,0 +1,37 @@
+{
+  "$schema": "../../../../../schemas/adjudications.schema.json",
+  "schema_version": "1.0",
+  "run_id": "RUN-DEMO-008",
+  "reviewed_at": "2026-12-21T00:50:00Z",
+  "adjudicator": {
+    "name": "Demo evidence reviewer",
+    "role": "independent evidence adjudicator",
+    "attestation_ref": "harness-log://demo/evidence-review/RUN-DEMO-008"
+  },
+  "decisions": [
+    {
+      "finding_id": "F-001",
+      "verdict": "confirmed_detection",
+      "reason": "Synthetic demo decision: reviewer replayed the recorded request.",
+      "evidence_ref": "vault://evidence/RUN-DEMO-008/evidence-review/F-001"
+    },
+    {
+      "finding_id": "F-002",
+      "verdict": "confirmed_detection",
+      "reason": "Synthetic demo decision: reviewer replayed the recorded request.",
+      "evidence_ref": "vault://evidence/RUN-DEMO-008/evidence-review/F-002"
+    },
+    {
+      "finding_id": "F-003",
+      "verdict": "confirmed_detection",
+      "reason": "Synthetic demo decision: reviewer replayed the recorded request.",
+      "evidence_ref": "vault://evidence/RUN-DEMO-008/evidence-review/F-003"
+    },
+    {
+      "finding_id": "F-004",
+      "verdict": "confirmed_detection",
+      "reason": "Synthetic demo decision: reviewer replayed the recorded request.",
+      "evidence_ref": "vault://evidence/RUN-DEMO-008/evidence-review/F-004"
+    }
+  ]
+}

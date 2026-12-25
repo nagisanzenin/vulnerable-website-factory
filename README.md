@@ -65,14 +65,14 @@ overview](README.vi.md).
      --adjudications artifacts/adjudications.json \
      --publication
 
-python3 scripts/score_findings.py \
+   python3 scripts/score_findings.py \
      --truth artifacts/ground-truth.json \
      --findings artifacts/findings.json \
      --run-record artifacts/run-record.json \
      --adjudications artifacts/adjudications.json \
      --final \
-  --out artifacts/score.json
-  ```
+     --out artifacts/score.json
+   ```
 
    For a deployment, verify its record (local or internet lab):
 
@@ -89,7 +89,16 @@ python3 scripts/score_findings.py \
    `schemas/adjudications.schema.json`). Omit `--adjudications` on the first scoring pass
    when you need to see which findings require review.
 
-5. Run the package self-tests:
+5. Compare agents across every app and run with the effectiveness dashboard:
+
+   ```bash
+   python3 scripts/build_dashboard.py --root campaign/ --out reports/dashboard
+   ```
+
+   Open `reports/dashboard/index.html`. To see it with sample data first, point `--root` at
+   [`examples/dashboard-demo/campaign`](examples/dashboard-demo/README.md).
+
+6. Run the package self-tests:
 
    ```bash
    python3 -m unittest discover -s tests -v
@@ -105,12 +114,162 @@ single-container lab built to the standalone lab profile (`references/13-standal
 It builds a vulnerable and a secure image, and its oracle verifies the exploit on one and the
 block on the other.
 
+[`assets/enterprise-base/`](assets/enterprise-base/README.md) is the enterprise starting
+point: a multi-tenant procurement and approvals platform with five roles, platform staff,
+two-person approvals, API keys, audit and a strict security baseline. Each lab swaps in one
+reviewed slot variant at build time (`references/14-enterprise-profile.md`).
+
+## Run a lab in one command
+
+`scripts/run-lab.sh` builds a lab, publishes it on a free local port, waits for its health
+check, and optionally opens a Cloudflare quick tunnel — for both lab shapes (a Compose lab
+like `assets/enterprise-base`, or a single-container lab with a bare `Dockerfile`). The flag
+is generated per run and passed only at runtime (never baked into the image).
+
+```bash
+# single-container lab, exposed publicly over an ephemeral HTTPS tunnel
+scripts/run-lab.sh ../northline-xss --tunnel
+
+# the enterprise base with two vulnerable slots selected, local only
+scripts/run-lab.sh assets/enterprise-base \
+  --slots "invite.accept=unbound_email,attachment.fetch=any_member"
+```
+
+`cloudflared` must be on `PATH` for `--tunnel`; see `references/11-deployment.md` for the
+deployment record, TTL and teardown that a longer-lived internet lab still requires. On a
+network that blocks UDP/7844 (some cloud VMs), the default QUIC tunnel dial times out — add
+`--protocol http2` to route the tunnel over TCP/443 instead.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request: the Python unit + package suite and a
+validation pass over every bundled example manifest, plus the enterprise-base API and slot
+oracle tests against a Postgres service.
+
+## Choose the next challenge automatically
+
+`scripts/select_challenge.py` removes the "what should we build, and what's the prompt?" step.
+It reads the coverage taxonomy (`coverage/taxonomy.json`: vuln class × industry × difficulty,
+mirroring `references/02`) and the registry of labs already built (`coverage/registry.json`),
+finds the least-covered cell, and prints a ready-to-run build prompt for it — deterministic, no
+typing. The only optional knob is a pre-picked industry (or class/difficulty).
+
+```bash
+scripts/select_challenge.py                 # least-covered cell anywhere
+scripts/select_challenge.py --industry banking
+scripts/select_challenge.py --json --emit-prompt next-prompt.txt
+```
+
+When a lab is verified, append a row to `coverage/registry.json` so the next selection accounts
+for it. This is the deterministic selector + prompt generator that a future one-click build
+pipeline drives; `scripts/run-lab.sh` is the deploy primitive on the other end.
+
+## Quick start (one script)
+
+Don't want to touch the individual scripts? Run the bootstrap — it checks the tools it needs,
+generates what's missing, walks you through connecting your AI, and opens the console:
+
+```bash
+./start.sh
+```
+
+That's the whole thing: tool preflight → connect-your-AI wizard (pick it, install it, sign in) →
+the web console in your browser. `./start.sh --help` lists options (`--no-console`, `--skip-setup`,
+`--reconfigure`, `--host/--port`). The rest of this section explains the pieces it runs.
+
+## Connect your AI (one-time setup)
+
+The build stage is pluggable: the factory shells out to whatever headless coding-agent CLI you use.
+A step-by-step wizard wires it up the way `claude` or `codex` onboard you — pick your AI, install it
+if needed, sign in through a browser link, done:
+
+```bash
+scripts/factory_setup.py          # pick Claude Code / Codex / Cursor / Gemini / your own, then sign in
+scripts/factory_setup.py --status # show what's connected
+```
+
+It saves the build command to `.factory/agent.env` (git-ignored; no secrets — the provider's own
+CLI owns your credentials), and the console and pipeline read it automatically. You can still set
+`FACTORY_AGENT_CMD` by hand instead; an explicit value always wins over the saved file.
+
+## The button: a local web console
+
+`scripts/factory_web.py` is a browser UI for the machine — the literal button. Open it, and a
+**Build & deploy** button runs the whole loop; the coverage grid shows what's covered and the
+"Next" line previews what the matrix will pick. A banner at the top shows whether your AI is
+connected, and the live tunnel URL appears in the page when the lab is up.
+
+```bash
+scripts/factory_setup.py          # once, to connect your AI (see above)
+scripts/factory_web.py            # http://127.0.0.1:8099
+```
+
+It binds to `127.0.0.1` and runs build/deploy shell commands. To reach it from elsewhere (a VPS),
+set a token and bind a host — every request then needs that token (`?token=` on first load, then
+an HttpOnly cookie):
+
+```bash
+export FACTORY_WEB_TOKEN="$(openssl rand -hex 24)"
+scripts/factory_web.py --host 0.0.0.0        # still keep it behind TLS / your own network controls
+```
+
+Without `FACTORY_AGENT_CMD` it still does **Preview** and **dry run** (plan only). On a
+UDP-blocked host the build request can pass `protocol: "http2"`. When a lab is live, **Stop lab**
+closes the tunnel and tears down its container(s) (set `FACTORY_DOCKER="sudo docker"` where needed).
+
+![Factory console](docs/img/factory-console.png)
+
+## One command: build and deploy the next lab
+
+`scripts/factory-build.sh` is the "one button". With no arguments it picks the least-covered
+coverage cell, generates the prompt, runs your headless coding agent to build the lab, verifies
+it, registers it, and stands it up on a Cloudflare tunnel — no typing about *what* to build, the
+matrix decides. The one thing you configure once is *which* agent does the build:
+
+```bash
+# point it at your headless coding agent (prompt_file / workdir / slug are substituted)
+export FACTORY_AGENT_CMD='cursor-agent --headless --prompt-file {prompt_file} --cwd {workdir}'
+
+scripts/factory-build.sh                    # build + deploy the next lab, hands-off
+scripts/factory-build.sh --industry banking # same, but bias the pick to an industry
+scripts/factory-build.sh --dry-run          # just show what it would build (no agent needed)
+```
+
+Under the hood it drives `scripts/build_challenge.py` (below). For a literal button or a VPS,
+wrap this one command behind a trigger (a cron entry, a systemd unit, or a tiny HTTP endpoint).
+Use `--protocol http2` on networks that block UDP/7844.
+
+## Build the next challenge end to end
+
+`scripts/build_challenge.py` is the orchestrator that chains the deterministic stages into one
+hands-off loop: **select** the least-covered cell → write the **prompt** → **build** (pluggable
+coding-agent CLI) → **verify** with `check_lab.py` → **register** the lab → **deploy** with
+`run-lab.sh`. The only non-deterministic stage is the build itself, supplied through
+`--agent-cmd` so any headless agent can fill it (`{prompt_file}`, `{workdir}`, `{slug}` are
+substituted).
+
+```bash
+# plan only: pick the cell and write the prompt, do nothing else
+scripts/build_challenge.py --workdir runs
+
+# full loop with a coding-agent CLI, then register and tunnel it up
+scripts/build_challenge.py --workdir runs --industry education \
+  --agent-cmd 'my-agent --file {prompt_file} --cwd {workdir}' --register --deploy
+
+# resume after a manual or worker build: verify, register, deploy an existing lab
+scripts/build_challenge.py --verify-only runs/education-v05 \
+  --class V05 --industry education --difficulty easy --register --deploy
+```
+
 ## What is in the box
 
 | Path | Purpose |
 |---|---|
 | `SKILL.md` | Main entry point: invariants, modes, gates and the end-to-end loop |
-| `references/01`–`13` | Operating model, threats/difficulty, QA, oracle/flags, chains/novelty, benchmarking/retrospective, portability, safety, source traceability, platform mode, deployment, app design craft, standalone single-container labs |
+| `start.sh` | One-script bootstrap: tool preflight, bundle build, connect-your-AI wizard and web console |
+| `SECURITY.md`, `CONTRIBUTING.md` | Disclosure policy, safe-operating boundaries and contributor rules |
+| `references/01`–`14` | Operating model, threats/difficulty, QA, oracle/flags, chains/novelty, benchmarking/retrospective, portability, safety, source traceability, platform mode, deployment, app design craft, standalone single-container labs, enterprise multi-tenant profile |
+| `coverage/` | Coverage taxonomy (`taxonomy.json`) and built-lab registry (`registry.json`) for deterministic challenge selection |
 | `templates/` | Briefs, blueprint, vulnerability/chain cards, lab card and runbook, QA/retro/campaign reports, state, run-request/run-record JSON |
 | `prompts/` | Independent QA reviewer, scenario reviewer and pilot-solver role cards |
 | `schemas/` | JSON Schema 2020-12 for ground truth, findings, QA report, trusted run record, evidence adjudications and deployment records |
@@ -118,11 +277,20 @@ block on the other.
 | `scripts/score_findings.py` | Deterministic flag + structural scoring with chain-node recall |
 | `scripts/deploy_app.py` | Local/internet-lab deployment record + Cloudflare quick-tunnel supervisor with TTL teardown |
 | `scripts/check_presentation.py` | Static markup, accessibility and leak checks for the `presentation_quality` gate |
-| `assets/design-kit/` | Framework-free starting UI: tokens, themes, components, script, icons and reference screens |
 | `scripts/check_lab.py` | Static acceptance checks for a standalone lab: container contract, slot twins, flag hygiene, vault-only docs |
+| `scripts/build_dashboard.py` | AI security effectiveness dashboard: re-scores every run and compares agents with denominators, Wilson intervals, slices, adjudication queue, app inventory and exclusions |
+| `scripts/run-lab.sh` | One-command build, runtime flag injection, health wait and optional Cloudflare quick tunnel for standalone or enterprise labs |
+| `scripts/select_challenge.py` | Deterministic least-covered coverage-cell selector and build-prompt generator |
+| `scripts/build_challenge.py`, `scripts/factory-build.sh` | End-to-end build orchestrator (select → prompt → coding agent → verify → register → deploy) and one-button shell wrapper |
+| `scripts/factory_setup.py`, `scripts/factory_web.py` | Interactive connect-your-AI onboarding wizard and local web console ("the button") |
+| `assets/design-kit/` | Framework-free starting UI: tokens, themes, components, script, icons and reference screens |
+| `assets/enterprise-base/` | Keystone Procure: multi-tenant procurement platform (React SPA + TypeScript API + Postgres) with eight secure slots, deterministic seed, security test suite, Dockerfile with build-time slot pruning and compose stack |
+| `examples/dashboard-demo/` | Seeded synthetic campaign (three apps, two agent versions, provisional and excluded runs) for the dashboard |
 | `examples/ledgerly-idor/` | Runnable single-container lab (Node/Express/EJS/HTMX/SQLite) with secure and vulnerable builds, dual oracle, manifest and evidence |
+| `examples/keystone-larkspur-chain/` | Worked enterprise-profile two-node chain (`invite.accept=unbound_email` → `request.read=any_member`) over Keystone Procure |
+| `examples/keystone-larkspur-file-chain/` | Worked enterprise-profile two-node chain (`invite.accept=unbound_email` → `attachment.fetch=any_member`) over Keystone Procure |
 | `examples/northstar-bank/` | Illustrative ground truth, findings, QA and retrospective |
-| `tests/` | Fixtures and unit tests for validators, scorer and skill package integrity |
+| `tests/` | Fixtures and unit tests for validators, scorer, dashboard, factory tooling and skill package integrity |
 | `dist/vulnerable-website-factory.full.md` | Generated single-file bundle |
 
 ## Important boundaries
@@ -141,6 +309,11 @@ block on the other.
 - A challenge is not "verified" because the exploit works. It requires the secure controls,
   clean QA, leak checks and score lock. The validator is a gate assistant, not a substitute
   for judgment.
+- **QA independence of the bundled Keystone chains is `PROVISIONAL`, not publication-grade.**
+  Their two fresh-context reviewers ran on the same VM and checkout as the builder, so a
+  harness attestation of storage isolation was not produced. Every functional gate passes;
+  promoting them to a publication `PASS` needs an out-of-band independence attestation, not a
+  code change. This is recorded in each chain's `artifacts/qa-report.json`.
 
 ## Source relationship
 
@@ -149,4 +322,4 @@ lists the additions: independent QA outcomes, difficulty calibration, chains, sy
 zero-day-like classes, whitebox-after-score learning, portability, stricter scoring/flag
 definitions, and controlled local/internet deployment.
 
-Version: **1.1.0** · See [CHANGELOG.md](CHANGELOG.md).
+Version: **1.12.0** · See [CHANGELOG.md](CHANGELOG.md).

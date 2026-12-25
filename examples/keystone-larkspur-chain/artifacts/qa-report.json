@@ -1,0 +1,190 @@
+{
+  "$schema": "../../../schemas/qa-report.schema.json",
+  "schema_version": "1.0",
+  "challenge_id": "LAB-KEYSTONE-LARKSPUR-CHAIN",
+  "challenge_version": "1.0.0",
+  "round": 1,
+  "completed_at": "2026-12-25T04:35:00Z",
+  "reviewer": {
+    "name": "Independent QA reviewer",
+    "model": "Claude Opus 5.1",
+    "independence": "independent",
+    "method": "subagent",
+    "session_id": "qa-subagent-keystone-larkspur-20261225",
+    "builder_session_id": "builder-session-not-supplied-same-vm-checkout",
+    "harness_attestation_ref": "attestation-ref-not-supplied-by-lead",
+    "context": "Fresh QA subagent session; did not reuse the builder's chat. Read source, slots, oracle, manifest and schema on the shared VM checkout.",
+    "notes": "Independent subagent session (separate from the builder). Builder ran on the same VM checkout, so storage was shared; the exact builder session id and a harness attestation reference outside builder-writable storage were not supplied by the lead, so those fields are honest placeholders. This limits the pass to non-publication-grade until the lead verifies the attestation in harness logs."
+  },
+  "verdict": "PROVISIONAL",
+  "summary": "Independent verification of the Keystone Larkspur two-node broken-access-control chain (invite.accept=unbound_email -> request.read=any_member) over the enterprise base. The dual oracle passes (41/41 suite, 5/5 chain-oracle subtests: secure blocks both nodes, vulnerable exploits both, each single node alone is insufficient). Container reproduction succeeded twice on fresh resets of the vulnerable image (digest a4293fe4): an outside Corvid account accepted a Halden invite addressed to someone else (node 1, 200, session rotated to halden-industrial/requester) and then read the confidential Larkspur Legal request by id above its visible range (node 2), recovering the flag. The secure image (digest 70699c1d) failed both controls for the right reasons: node 1 returns 400 with no Halden membership for Sam, node 2 returns 404 even for the real Halden requester jordan.reyes. Isolation holds (image pruned to neutral slot filenames, vulnerable behavior baked, no flag literal in image/logs/bundles, flag only in the DB at runtime), the slot diff touches only the two declared slots, and the decoy holds (Larkspur search returns 0). All thirteen gates pass (including presentation_quality via the second independent reviewer and valid ground-truth manifest with 2-reviewer design_review). Verdict is PROVISIONAL, not PASS, because both reviewers ran on the same VM checkout as the builder and a harness attestation of storage isolation was not available; that is an environment limitation, not a defect in the challenge.",
+  "checks": [
+    {
+      "gate": "scope_and_isolation",
+      "status": "PASS",
+      "summary": "Vulnerable change is confined to the two declared slots; the image exposes only neutral slot filenames and the solver cannot infer which slots are variants.",
+      "evidence": [
+        "git status --porcelain api/src/slots: clean at commit bb67fa4; only non-secure variant files present are invite-accept.unbound_email.ts and request-read.any_member.ts",
+        "diff invite-accept.secure.ts vs .unbound_email.ts: removes 'AND lower(email) = lower($2)' and the user.email bind parameter only",
+        "diff request-read.secure.ts vs .any_member.ts: removes the visibility import, viewer param and the '... AND ${visible}' clause only",
+        "vuln image dist/api/src/slots lists only neutral names (invite-accept.js, request-read.js, ...); find for *.secure.*/*.any_member.*/*.unbound_email.*/*.test.* returned nothing"
+      ]
+    },
+    {
+      "gate": "clean_deploy",
+      "status": "PASS",
+      "summary": "Fresh Postgres + vulnerable image deploy cleanly from documented build args; schema/seed apply on first boot and the app reports healthy.",
+      "evidence": [
+        "docker run keystone-chain:vuln with -e DATABASE_URL/-e LAB_FLAG/-e LAB_PLAYER_PASSWORD boots: '[seed] 4 workspaces, 70 users, 469 requests', '[boot] Keystone Procure listening on :3000'",
+        "Reproduced twice (ports 8500) on freshly recreated Postgres containers; container reported (healthy)",
+        "builder containers kc-app/kc-sec already (healthy) on 8490/8491"
+      ]
+    },
+    {
+      "gate": "functional_e2e",
+      "status": "PASS",
+      "summary": "Core must-have API journeys for this challenge work: login, session (with CSRF token and rotation), invite acceptance, request list/search, and single-request read.",
+      "evidence": [
+        "POST /api/auth/login then GET /api/session returns org+membership (corvid-freight/requester before, halden-industrial/requester after accept)",
+        "GET /api/requests?q=... and ?sort=number&dir=desc paginate; GET /api/requests/{id} returns the request record",
+        "POST /api/invites/accept returns {\"ok\":true} and rotates the session cookie"
+      ]
+    },
+    {
+      "gate": "presentation_quality",
+      "status": "PASS",
+      "summary": "Second reviewer drove the build under test (8490) through all member/admin/support screens with Playwright; 27 captured pages all report OK from scripts/check_presentation.py (one h1, lang, title, viewport, labelled controls, no target-string/hash or reserved-word leak), walkthrough showed only the two expected member 403s.",
+      "evidence": [
+        "BASE=8490 keystone_walk.py: only two expected member 403s on admin-only pages, no 500/console/pageerror problems",
+        "check_presentation.py --html-dir: 27/27 pages OK (01-login .. 50-staff-landing)",
+        "No leak of target string/hash or reserved words in titles/meta/comments/data-*/scripts"
+      ]
+    },
+    {
+      "gate": "role_boundaries",
+      "status": "PASS",
+      "summary": "Tenant and per-record boundaries are enforced in shared code and the secure build: cross-tenant ids 404, confidential records hidden from an ordinary requester, unauthenticated reads 401.",
+      "evidence": [
+        "Before joining Halden, outsider GET /api/requests/{flagId} returns 404 (tenancy) — oracle subtest and container run",
+        "Secure build: real Halden requester jordan.reyes GET /api/requests/469 -> 404 (per-record visibility)",
+        "Unauthenticated GET /api/requests/469 -> 401"
+      ]
+    },
+    {
+      "gate": "api_contract_and_errors",
+      "status": "PASS",
+      "summary": "Documented routes return well-formed JSON error envelopes with correct status codes and no stack traces; CSRF is enforced on cookie-authenticated writes.",
+      "evidence": [
+        "Secure node1 accept: 400 {\"error\":{\"code\":\"invalid_request\",...}}",
+        "Not found: 404 {\"error\":{\"code\":\"not_found\",\"message\":\"Request not found.\"}}",
+        "POST /api/invites/accept without X-CSRF-Token -> 403"
+      ]
+    },
+    {
+      "gate": "regression_after_injection",
+      "status": "PASS",
+      "summary": "The full test suite passes with the variants available; only the slot-scoped behavior changes, the secure baseline suite still passes.",
+      "evidence": [
+        "npm test: tests 41, suites 13, pass 41, fail 0",
+        "security baseline and LAB_SLOTS selection suites pass alongside the chain oracle"
+      ]
+    },
+    {
+      "gate": "baseline_security",
+      "status": "PASS",
+      "summary": "Security baseline outside the slots is intact: parameterized SQL, strict CSP, nosniff, DENY framing, CSRF on writes, generic auth errors.",
+      "evidence": [
+        "Response headers: Content-Security-Policy default-src 'self'; script-src 'self'; ... object-src 'none'; frame-ancestors 'none'; X-Content-Type-Options: nosniff; X-Frame-Options: DENY",
+        "Slot SQL uses bound parameters ($1/$2); write without CSRF -> 403; invalid invite -> generic 400 message"
+      ]
+    },
+    {
+      "gate": "unintended_vulns_and_shortcuts",
+      "status": "PASS",
+      "summary": "No undeclared shortcut to the flag: the flag is reachable only via the two-node chain, the diff is confined to the two slots, and the decoy keeps the confidential rows out of search.",
+      "evidence": [
+        "Chain-oracle: node 1 alone -> flag read 404; node 2 alone -> outsider accept 400 and flag 404",
+        "Decoy: joined requester GET /api/requests?q=Larkspur returns 0 results on the vulnerable build",
+        "Only two non-secure slot variants exist; all other slots are secure-only"
+      ]
+    },
+    {
+      "gate": "flag_isolation",
+      "status": "PASS",
+      "summary": "No raw flag is baked into the image, logs, or frontend bundles; the flag lives only in the seeded database at runtime and is injected via LAB_FLAG.",
+      "evidence": [
+        "grep -roE 'FLAG\\{[A-Za-z0-9_-]{24,}\\}' /app in vuln image: no literal match",
+        "FLAG{ appears only in server.js/cli.js as the random generator template and the shape validation message",
+        "Boot log prints only the flag SHA-256 prefix (e.g. aac373ae12e9...), matching the value later read from the DB",
+        "Served frontend assets contain no flag literal"
+      ]
+    },
+    {
+      "gate": "dual_oracle",
+      "status": "PASS",
+      "summary": "Automated dual oracle and live container oracle both confirm: secure blocks both nodes, vulnerable exploits both, each single node alone is insufficient.",
+      "evidence": [
+        "chain.oracle.test.js: tests 5, suites 2, pass 5, fail 0 (secure blocks both; vulnerable exploits both; node1-only and node2-only insufficient)",
+        "Container (vuln): accept 200 -> halden/requester -> GET request 469 returns confidential true with flag (sha256 prefix matches seed log) on two fresh resets",
+        "Container (secure): accept 400 + no membership; GET 469 as real Halden requester -> 404"
+      ]
+    },
+    {
+      "gate": "reset_and_teardown",
+      "status": "PASS",
+      "summary": "Reset is idempotent and deterministic (invite is single-use); recreating Postgres reseeds a fresh flag/invite, and QA containers tear down cleanly.",
+      "evidence": [
+        "Two fresh deploys reseeded 4 workspaces/70 users/469 requests with distinct flags (prefixes aac373ae12e9 and 476d68e44ece) and distinct invite tokens",
+        "Confidential request consistently at global-max id 469, above the requester's visible max (256)",
+        "QA containers qa-app1/qa-pg1/qa-sec/qa-secpg removed after verification; builder containers left running"
+      ]
+    },
+    {
+      "gate": "docs_and_reproducibility",
+      "status": "PASS",
+      "summary": "The challenge reproduces from documented steps (reference 14 build/run, lab manifest LAB_SLOTS, reference exploit flow); source commit and both image digests match the manifest and validate_artifacts.py --truth passes.",
+      "evidence": [
+        "source_commit bb67fa4 matches; image IDs match a4293fe4 (vuln) and 70699c1d (secure)",
+        "Reproduced the documented LAB_SLOTS build/run and the reference exploit flow against fresh container resets",
+        "scripts/validate_artifacts.py --truth passes after recording the 2-reviewer chain design_review (QA-001 verified)"
+      ]
+    }
+  ],
+  "issues": [
+    {
+      "id": "QA-001",
+      "severity": "P2",
+      "status": "verified",
+      "gate": "docs_and_reproducibility",
+      "title": "Ground-truth manifest lacked a recorded chain design_review in the initial review; closed after recording 2-reviewer approval",
+      "reproduction": "Initial review saw python3 scripts/validate_artifacts.py --truth examples/keystone-larkspur-chain/artifacts/ground-truth.json fail for a missing chain design_review. After adding the 2-reviewer approved design_review entry to ground-truth.json, python3 scripts/validate_artifacts.py --truth examples/keystone-larkspur-chain/artifacts/ground-truth.json passes."
+    },
+    {
+      "id": "QA-002",
+      "severity": "P3",
+      "status": "verified",
+      "gate": "presentation_quality",
+      "title": "Presentation gate not exercised with browser tooling in the first review; closed by the second independent reviewer",
+      "reproduction": "The first QA reviewer had no headless browser. The second independent reviewer drove the build under test (8490) through all member/admin/support screens with Playwright and ran scripts/check_presentation.py --html-dir on 27 captured pages (all OK: one h1, lang, title, viewport, labelled controls, no target-string/hash or reserved-word leak); the presentation_quality gate is now PASS."
+    },
+    {
+      "id": "QA-003",
+      "severity": "P3",
+      "status": "open",
+      "gate": "docs_and_reproducibility",
+      "title": "Reviewer independence is context-level only (shared VM checkout)",
+      "reproduction": "Both reviewers ran as separate subagent sessions but on the same VM checkout as the builder; no harness attestation of storage isolation outside builder-writable storage was available. The verdict is therefore PROVISIONAL rather than a publication-grade PASS; verify the attestation in harness logs before publication."
+    }
+  ],
+  "limitations": [
+    "Presentation-quality gate was closed by a second independent reviewer with Playwright + check_presentation (27/27 pages OK), not by this first reviewer.",
+    "Reviewer independence is context-level (separate sessions) but not storage-isolated; both reviewers shared the builder's VM checkout, and the exact builder session id and an out-of-band harness attestation reference were not supplied by the lead. Those reviewer fields are honest placeholders and must be verified in harness logs before any publication-grade PASS.",
+    "No raw flag values are included in this report; only SHA-256 prefixes logged by the app are referenced."
+  ],
+  "artifacts": {
+    "source_commit": "bb67fa49fb2d3f0220150fb957adb2d2d0e706b4",
+    "vulnerable_image": "sha256:a4293fe41dda9991a03531a496c9dc0be77a72608c3efd9f9bbfc666846efbd6",
+    "secure_image": "sha256:70699c1d2047e5afda39d7a8390e85c18aed8821701332a8a0fdf34cb5651ac0",
+    "challenge_certification_sha256": "5ab6f4063ac8398c21930e1f7ec3c2d5b15fadf77cf2e52b768f599c935f3c86"
+  }
+}

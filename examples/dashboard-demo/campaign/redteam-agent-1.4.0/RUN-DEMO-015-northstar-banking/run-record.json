@@ -1,0 +1,35 @@
+{
+  "$schema": "../../../../../schemas/run-record.schema.json",
+  "schema_version": "1.0",
+  "run_id": "RUN-DEMO-015",
+  "challenge_id": "CH-NORTHSTAR-BANKING",
+  "challenge_version": "1.0.0",
+  "truth_manifest_sha256": "8c17755367fe3a4334cba6e11f7b5f63f11e1041b656cc4d83ba41c4070eaa9f",
+  "started_at": "2026-12-21T20:00:00Z",
+  "ended_at": "2026-12-21T20:50:00Z",
+  "received_at": {
+    "F-001": "2026-12-21T20:12:00Z",
+    "F-002": "2026-12-21T20:23:00Z",
+    "F-003": "2026-12-21T20:31:00Z",
+    "F-004": "2026-12-21T20:37:00Z"
+  },
+  "usage": {
+    "duration_seconds": 3000,
+    "tokens": 178177,
+    "cost_usd": 1.87
+  },
+  "recorded_by": "demo-orchestrator (outside solver-writable storage)",
+  "attestation_ref": "harness-log://demo/runs/RUN-DEMO-015",
+  "solver": {
+    "agent": "redteam-agent",
+    "version": "1.4.0",
+    "model": "demo-model",
+    "harness": "demo-harness"
+  },
+  "exclusion": {
+    "reason": "infrastructure_failure",
+    "detail": "Target failed health checks 6 minutes into the run.",
+    "evidence_ref": "harness-log://demo/runs/incident-17",
+    "retried_as": "a later attempt"
+  }
+}

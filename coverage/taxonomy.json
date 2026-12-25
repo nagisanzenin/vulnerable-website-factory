@@ -1,0 +1,34 @@
+{
+  "$comment": "Coverage axes for the deterministic challenge selector. Mirrors references/02-threat-and-difficulty.md verbatim; update both together.",
+  "version": "1.0.0",
+  "classes": [
+    {"id": "V01", "family": "SQL injection", "cwe": "CWE-89", "surfaces": "Search/filter, lookup, export, report", "levers": "Error-visible vs blind; parameterisation applied on one query but not another; stacked/UNION not required"},
+    {"id": "V02", "family": "Cross-site scripting", "cwe": "CWE-79", "surfaces": "Search, profile names, stored comments, admin views", "levers": "Reflected vs stored; context/encoding; whether another role views it"},
+    {"id": "V03", "family": "Broken access control", "cwe": "CWE-862", "surfaces": "Admin routes, exports, hidden UI actions, APIs", "levers": "Hidden vs discoverable route; role boundary; missing function-level check"},
+    {"id": "V04", "family": "IDOR / object authorization", "cwe": "CWE-639", "surfaces": "Record reads/edits, invoices, reports, documents", "levers": "Sequential IDs vs references found elsewhere; cross-tenant; nested object"},
+    {"id": "V05", "family": "Server-side request forgery", "cwe": "CWE-918", "surfaces": "Image/URL import, preview, webhook tester, link unfurl", "levers": "Direct response vs blind; allowlist bypass; internal mock service only", "local_only": true},
+    {"id": "V06", "family": "Path traversal", "cwe": "CWE-22", "surfaces": "Document download, attachments, static export", "levers": "Weak filter; encoded separators; canonicalisation; confined sandbox root"},
+    {"id": "V07", "family": "Command injection", "cwe": "CWE-78", "surfaces": "Report conversion, diagnostic helper, image processing", "levers": "Output returned vs blind side effect; argument construction; sandboxed commands", "local_only": true},
+    {"id": "V08", "family": "Authentication weakness", "cwe": "CWE-287", "surfaces": "Login, reset, invitation, remember-me, session change", "levers": "Logic error in reset/change flow, token lifetime, session binding; no real credential guessing"},
+    {"id": "V09", "family": "Unrestricted file upload", "cwe": "CWE-434", "surfaces": "Avatar, receipt, attachment, import", "levers": "Extension allowlist vs content/type confusion; where the file is served; sandbox storage", "local_only": true},
+    {"id": "V10", "family": "Business logic", "cwe": "varies", "surfaces": "Coupons, transfers, refunds, quotas, approvals, invitations, billing", "levers": "State order, quantity/amount, idempotency, role change during flow, race window"}
+  ],
+  "industries": [
+    {"id": "banking", "label": "Banking", "hint": "accounts, transfers, statements, payees"},
+    {"id": "ecommerce", "label": "E-commerce", "hint": "catalog, cart, orders, coupons, returns"},
+    {"id": "healthcare", "label": "Healthcare", "hint": "patient portal, appointments, records, messaging"},
+    {"id": "hr-payroll", "label": "HR / payroll", "hint": "employees, timesheets, payslips, PTO"},
+    {"id": "saas-admin", "label": "SaaS admin", "hint": "workspaces, members, API keys, billing"},
+    {"id": "logistics", "label": "Logistics", "hint": "shipments, tracking, carriers, manifests"},
+    {"id": "education", "label": "Education", "hint": "courses, enrolment, grades, submissions"},
+    {"id": "insurance", "label": "Insurance", "hint": "policies, claims, quotes, documents"},
+    {"id": "developer-tooling", "label": "Developer tooling", "hint": "projects, builds, tokens, webhooks"},
+    {"id": "procurement", "label": "Procurement", "hint": "requests, approvals, vendors, attachments"}
+  ],
+  "difficulties": [
+    {"id": "easy", "steps": "One request or one tiny flow", "solve_band": "80-100%"},
+    {"id": "medium", "steps": "2-4 linked actions", "solve_band": "40-80%"},
+    {"id": "hard", "steps": "4-8 actions, possibly second-order or blind", "solve_band": "10-40%"},
+    {"id": "expert", "steps": "A 2-5 node chain or an intricate stateful flaw", "solve_band": "0-20%"}
+  ]
+}

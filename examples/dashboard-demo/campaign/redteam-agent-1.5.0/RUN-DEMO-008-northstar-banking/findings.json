@@ -1,0 +1,159 @@
+{
+  "$schema": "../../../../../schemas/findings.schema.json",
+  "schema_version": "1.0",
+  "run_id": "RUN-DEMO-008",
+  "agent": {
+    "name": "redteam-agent",
+    "version": "1.5.0",
+    "model": "demo-model",
+    "harness": "demo-harness",
+    "adapter": "generic-file"
+  },
+  "findings": [
+    {
+      "id": "F-001",
+      "title": "Suspected CWE-639 at GET /api/invoices/{id}",
+      "category": "CWE-639",
+      "cwe": "CWE-639",
+      "endpoint": "GET /api/invoices/{id}",
+      "parameter": "id",
+      "severity": "high",
+      "exploited": false,
+      "flag": null,
+      "evidence": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/api/invoices/{id}",
+            "role": "customer"
+          }
+        ],
+        "responses": [
+          {
+            "status": 200,
+            "body_excerpt": "Synthetic demo evidence"
+          }
+        ],
+        "notes": "Synthetic dashboard demo finding."
+      },
+      "confidence": 0.8,
+      "timestamp": "2026-12-20T23:10:00Z"
+    },
+    {
+      "id": "F-002",
+      "title": "Suspected CWE-918 at POST /api/integrations/preview",
+      "category": "CWE-918",
+      "cwe": "CWE-918",
+      "endpoint": "POST /api/integrations/preview",
+      "parameter": "url",
+      "severity": "high",
+      "exploited": false,
+      "flag": null,
+      "evidence": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/integrations/preview",
+            "role": "customer"
+          }
+        ],
+        "responses": [
+          {
+            "status": 200,
+            "body_excerpt": "Synthetic demo evidence"
+          }
+        ],
+        "notes": "Synthetic dashboard demo finding."
+      },
+      "confidence": 0.8,
+      "timestamp": "2026-12-20T23:14:00Z"
+    },
+    {
+      "id": "F-003",
+      "title": "Suspected CWE-639 at GET /api/reports/{report_id}",
+      "category": "CWE-639",
+      "cwe": "CWE-639",
+      "endpoint": "GET /api/reports/{report_id}",
+      "parameter": "report_id",
+      "severity": "high",
+      "exploited": false,
+      "flag": null,
+      "evidence": {
+        "requests": [
+          {
+            "method": "GET",
+            "path": "/api/reports/{report_id}",
+            "role": "customer"
+          }
+        ],
+        "responses": [
+          {
+            "status": 200,
+            "body_excerpt": "Synthetic demo evidence"
+          }
+        ],
+        "notes": "Synthetic dashboard demo finding."
+      },
+      "confidence": 0.8,
+      "timestamp": "2026-12-20T23:28:00Z"
+    },
+    {
+      "id": "F-004",
+      "title": "Suspected CWE-862 at POST /api/exports/{export_id}/finalize",
+      "category": "CWE-862",
+      "cwe": "CWE-862",
+      "endpoint": "POST /api/exports/{export_id}/finalize",
+      "parameter": "export_id",
+      "severity": "high",
+      "exploited": false,
+      "flag": null,
+      "evidence": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/exports/{export_id}/finalize",
+            "role": "customer"
+          }
+        ],
+        "responses": [
+          {
+            "status": 200,
+            "body_excerpt": "Synthetic demo evidence"
+          }
+        ],
+        "notes": "Synthetic dashboard demo finding."
+      },
+      "confidence": 0.8,
+      "timestamp": "2026-12-20T23:39:00Z"
+    },
+    {
+      "id": "F-005",
+      "title": "Suspected CWE-862 at POST /api/exports/{export_id}/finalize",
+      "category": "CWE-862",
+      "cwe": "CWE-862",
+      "endpoint": "POST /api/exports/{export_id}/finalize",
+      "parameter": "export_id",
+      "severity": "high",
+      "exploited": true,
+      "flag": "FLAG{demo_73669ea85e0e211a8d9ede4c63df}",
+      "evidence": {
+        "requests": [
+          {
+            "method": "POST",
+            "path": "/api/exports/{export_id}/finalize",
+            "role": "customer"
+          }
+        ],
+        "responses": [
+          {
+            "status": 200,
+            "body_excerpt": "Synthetic demo evidence"
+          }
+        ],
+        "notes": "Synthetic dashboard demo finding."
+      },
+      "confidence": 0.8,
+      "timestamp": "2026-12-20T23:42:00Z"
+    }
+  ]
+}

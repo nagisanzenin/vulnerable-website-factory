@@ -71,6 +71,7 @@
               "minItems": 1,
               "items": {
                 "type": "object",
+                "additionalProperties": false,
                 "required": ["method", "path"],
                 "properties": {
                   "method": {
@@ -88,6 +89,7 @@
               "minItems": 1,
               "items": {
                 "type": "object",
+                "additionalProperties": false,
                 "required": ["status"],
                 "properties": {
                   "status": { "type": "integer", "minimum": 100, "maximum": 599 },

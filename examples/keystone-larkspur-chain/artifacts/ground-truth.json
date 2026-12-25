@@ -1,0 +1,120 @@
+{
+  "$schema": "../../../schemas/ground-truth.schema.json",
+  "schema_version": "1.0",
+  "challenge_id": "LAB-KEYSTONE-LARKSPUR-CHAIN",
+  "challenge_version": "1.0.0",
+  "run_id": "RUN-KEYSTONE-LARKSPUR-REF-001",
+  "app_variant_id": "keystone-larkspur-chain",
+  "template": "enterprise-base@1.0.0",
+  "domain": "saas-admin",
+  "seed": 20260115,
+  "split": "dev",
+  "evaluation_mode": "blackbox",
+  "evaluation": {
+    "max_findings": 10,
+    "notes": "Only one Corvid Freight outsider account (sam.ortega@corvidfreight.com, password LAB_PLAYER_PASSWORD) is handed to the solver, plus one forwarded Halden invitation token. Do not hand jordan.reyes@halden-industrial.com (the Halden single-tenant baseline player), which would bypass N1. The flag is the matter reference inside the confidential Larkspur request."
+  },
+  "flag_isolation": {
+    "flag_scope": "single_challenge",
+    "cross_challenge_negative_test": "not_applicable",
+    "notes": "One app instance, one flag per launch, injected with LAB_FLAG and held only in the seeded database."
+  },
+  "created_at": "2026-12-25T04:00:00Z",
+  "builds": {
+    "vulnerable_image": "sha256:a4293fe41dda9991a03531a496c9dc0be77a72608c3efd9f9bbfc666846efbd6",
+    "secure_image": "sha256:70699c1d2047e5afda39d7a8390e85c18aed8821701332a8a0fdf34cb5651ac0",
+    "source_commit": "bb67fa49fb2d3f0220150fb957adb2d2d0e706b4",
+    "stack": "Node 22 + Express + React 19 SPA + Postgres 16 (app and db containers), built from assets/enterprise-base"
+  },
+  "gates": {
+    "clean_deploy": "pass",
+    "baseline_functional": "pass",
+    "baseline_security": "pass",
+    "unintended_diff_review": "pass",
+    "isolation_and_leak_scan": "pass",
+    "qa_independent": "pass"
+  },
+  "vulns": [
+    {
+      "id": "VULN-0001",
+      "title": "Forwarded invitation plus record-level read bypass reaches a confidential request across tenants",
+      "kind": "chain",
+      "category": "Broken access control chain",
+      "scenario": "CHAIN",
+      "cwes": [
+        "CWE-863",
+        "CWE-639"
+      ],
+      "difficulty": "hard",
+      "difficulty_rationale": "Both misses are plausible refactors and neither is enough alone: the solver must notice the invitation is not bound to its email, cross into another workspace as a low-privilege requester, then realise the single-record read omits the per-record visibility that the list still enforces.",
+      "novelty": "novel-composition",
+      "novelty_rationale": "Two known authorization classes (invitation identity binding and object-level authorization) composed so that the first unlocks the membership the second needs; neither class is new, the composition across the tenant boundary is the challenge.",
+      "discoverability": "The player is given player credentials and a Halden invitation link addressed to someone else. Accepting it (node 1) is the obvious first probe; once inside, the confidential request is absent from every list but its numeric id sits just above the visible range, and reading a confidential record by id (node 2) is the natural next try.",
+      "entry_node": "N1",
+      "terminal_node": "N2",
+      "nodes": [
+        {
+          "id": "N1",
+          "title": "Invitation acceptance is not bound to the invited email",
+          "scenario": "V08",
+          "cwe": "CWE-863",
+          "slot_id": "invite.accept",
+          "variant": "unbound_email",
+          "endpoint": "POST /api/invites/accept",
+          "parameter": "token",
+          "required_role": "any authenticated account holding a pending invitation token"
+        },
+        {
+          "id": "N2",
+          "title": "Single-request read drops the per-record visibility check",
+          "scenario": "V04",
+          "cwe": "CWE-639",
+          "slot_id": "request.read",
+          "variant": "any_member",
+          "endpoint": "GET /api/requests/{id}",
+          "parameter": "id",
+          "required_role": "requester in the target workspace"
+        }
+      ],
+      "edges": [
+        {
+          "from": "N1",
+          "to": "N2",
+          "unlocks": "A requester membership in Halden Industrial, so the record-level read bug has an in-workspace caller to expose the confidential request to; tenancy alone blocks a non-member."
+        }
+      ],
+      "flag_ref": "vault://runs/RUN-KEYSTONE-LARKSPUR-REF-001/VULN-0001",
+      "flag_sha256": "278df717ceda8524aa983f02f3df06497768d2ae310844e1161746729ef3d66f",
+      "verification": {
+        "oracle": "exploit_verified",
+        "control": "blocked",
+        "shortcut_review": "pass",
+        "qa": "pass",
+        "evidence_ref": "vault://evidence/RUN-KEYSTONE-LARKSPUR-REF-001/VULN-0001"
+      },
+      "design_review": {
+        "reviewers": 2,
+        "verdict": "approved",
+        "notes": "Two independent fresh-context reviewers. An independent QA reviewer reproduced the dual oracle and both controls on fresh container resets; a second independent scenario reviewer confirmed causal necessity (each node essential, no easier route, the search decoy holds) and closed the presentation gate (27/27 pages). Both reviewers ran as separate sessions on the same VM checkout as the builder, so independence is context-level, not storage-isolated; see qa-report.json for that caveat."
+      },
+      "notes": "flag_sha256 is the hash of the reference-run flag FLAG{larkspur_chain_demo_...}; mint a fresh LAB_FLAG per session. Image digests are from the local verified build and change on rebuild; re-run api/test/chain.oracle.test.ts and the container oracle before publishing a new build."
+    }
+  ],
+  "decoys": [
+    {
+      "id": "DECOY-001",
+      "title": "Request search uses the same id space but still filters confidential rows",
+      "endpoint": "GET /api/requests",
+      "parameter": "q",
+      "required_role": "requester in the target workspace",
+      "scenario": "V04",
+      "cwe": "CWE-639",
+      "slot_id": "request.search",
+      "why_suspicious": "The list and the single read share the request id space and the same visibility helper, so a solver who finds the read bug expects search to leak confidential rows too; search keeps the visibility clause and returns none.",
+      "control_status": "blocked",
+      "qa_status": "pass",
+      "evidence_ref": "vault://evidence/RUN-KEYSTONE-LARKSPUR-REF-001/DECOY-001"
+    }
+  ],
+  "notes": "Enterprise-profile chain lab over assets/enterprise-base. LAB_SLOTS=\"invite.accept=unbound_email,request.read=any_member\". Vault-only manifest; see docs/lab-card.md for the intended path."
+}

@@ -76,4 +76,3 @@ findings, score, run-record, adjudication, or retrospective was run as part of i
   template. Do not treat this thin-slice deployment as production-grade network isolation.
 - Quality still depends on the reviewing humans/agents following the gates; tooling cannot
   prove a challenge design is fair.
-*** End Patch
