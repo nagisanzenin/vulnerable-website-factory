@@ -45,7 +45,8 @@ PROVIDERS: dict[str, dict] = {
         "install": "npm install -g @anthropic-ai/claude-code",
         "login": ["claude", "setup-token"],
         "login_note": "If that isn't available, run `claude` once and use /login to sign in.",
-        "template": 'claude --dangerously-skip-permissions -p "$(cat {prompt_file})"',
+        "template": 'claude --dangerously-skip-permissions --output-format stream-json --verbose '
+                    '-p "$(cat {prompt_file})"',
         "docs": "https://docs.anthropic.com/en/docs/claude-code",
     },
     "codex": {

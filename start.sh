@@ -47,6 +47,8 @@ while [ $# -gt 0 ]; do
 done
 
 PY="${PYTHON:-python3}"
+read -r -a DOCKER_CMD <<< "${FACTORY_DOCKER:-docker}"
+if [ "${#DOCKER_CMD[@]}" -eq 0 ]; then DOCKER_CMD=(docker); fi
 
 bold "Vulnerable Website Factory — setup"
 
@@ -57,7 +59,7 @@ PY_VER="$("$PY" -c 'import platform;print(platform.python_version())')"
 "$PY" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' \
   || die "Python 3.10+ is required (found ${PY_VER}). Install Python 3.10+ and re-run."
 ok "python3 (${PY_VER})"
-if command -v docker >/dev/null 2>&1; then ok "docker"; else warn "docker not found — needed to build & run labs. Install Docker to deploy."; fi
+if command -v "${DOCKER_CMD[0]}" >/dev/null 2>&1; then ok "docker"; else warn "docker not found — needed to build & run labs. Install Docker to deploy."; fi
 if command -v cloudflared >/dev/null 2>&1; then ok "cloudflared"; else warn "cloudflared not found — needed only for a public URL. The console still runs labs locally without it."; fi
 if command -v npm >/dev/null 2>&1 || command -v node >/dev/null 2>&1; then ok "node/npm"; else warn "node/npm not found — needed only to install npm-based AI CLIs (Claude Code, Codex, Gemini)."; fi
 
@@ -68,6 +70,10 @@ if [ "$NO_BUILD" -eq 0 ]; then
     ok "dist/vulnerable-website-factory.full.md (up to date)"
   else
     "$PY" scripts/build_bundle.py >/dev/null && ok "dist/vulnerable-website-factory.full.md (rebuilt)"
+  fi
+  if command -v "${DOCKER_CMD[0]}" >/dev/null 2>&1 && "${DOCKER_CMD[@]}" info >/dev/null 2>&1; then
+    echo; echo "Checking the lab chassis image (built once, reused by every lab):"
+    if "$PY" scripts/chassis.py ensure; then ok "chassis image ready"; else warn "chassis build failed — labs will build it on first deploy."; fi
   fi
 fi
 

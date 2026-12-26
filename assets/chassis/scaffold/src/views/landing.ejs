@@ -1,0 +1,15 @@
+<%- include('partials/head', { title: brand.tagline || 'Welcome' }) %>
+<section class="hero">
+  <h1>{{headline}}</h1>
+  <p class="lead">{{lead}}</p>
+  <div class="cluster">
+    <a class="btn btn--primary" href="/register">Create your workspace</a>
+    <a class="btn btn--secondary" href="/login">Sign in</a>
+  </div>
+</section>
+<section class="features" aria-label="Highlights">
+  <div class="card"><h2>{{feature_a_title}}</h2><p>{{feature_a_body}}</p></div>
+  <div class="card"><h2>{{feature_b_title}}</h2><p>{{feature_b_body}}</p></div>
+  <div class="card"><h2>One workspace per company</h2><p>Your team's {{plural}} stay inside your own workspace.</p></div>
+</section>
+<%- include('partials/foot') %>

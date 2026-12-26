@@ -1,0 +1,14 @@
+<article class="record-panel">
+  <% if (typeof fullPage === 'undefined' || !fullPage) { %><h3><%= row.title %></h3><% } %>
+  <dl class="details">
+    <div><dt>Number</dt><dd>#<%= row.id %></dd></div>
+    <div><dt>Status</dt><dd><span class="badge"><%= row.status %></span></dd></div>
+    <div><dt>{{amount_label}}</dt><dd class="numeric"><%= money(row.amount_cents) %></dd></div>
+    <div><dt>Notes</dt><dd><%= row.notes || '—' %></dd></div>
+  </dl>
+  <% if (row.status === '{{first_status}}' || row.status === '{{mid_status}}') { %>
+    <form class="form-actions" method="post" action="/{{route}}/<%= row.id %>/status">
+      <button class="btn btn--secondary btn--sm" type="submit"><%= row.status === '{{first_status}}' ? 'Mark as {{mid_status}}' : 'Mark as {{last_status}}' %></button>
+    </form>
+  <% } %>
+</article>

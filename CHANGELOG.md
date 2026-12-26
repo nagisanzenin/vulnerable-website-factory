@@ -1,5 +1,55 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The console Activity log prefixes every line with the local time it arrived, so a build's
+  duration is visible without watching the clock.
+- **Chassis fast path** for console, `scripts/build_challenge.py` and `factory-build.sh` builds.
+  Non-expert cells generate a runnable lab first, the AI gets a short prompt
+  (`references/15-chassis-lab.md`) covering only the vulnerability, the exploit and the product
+  design, and the gate is `check_lab.py` plus `verify_lab.py`. A failed gate is sent back to the
+  AI for up to two fix rounds (`--fix-rounds` on `scripts/build_challenge.py`). Uncheck
+  **fast (chassis)** or pass `--no-chassis` to build from scratch.
+- **Lab chassis** for fast single-container labs. `assets/chassis` is a pre-built Node runtime
+  (Express, EJS, HTMX, SQLite, `multer` for multipart uploads, sign-up/sign-in, bounded sessions,
+  CSP and security headers, error pages, design-kit themes, build-time slot selection, FD-3 boot
+  flag handoff) shipped as one base image, `vwf-chassis:<version>`. `scripts/chassis.py ensure`
+  builds it once and rebuilds only when its content hash changes; `start.sh` and `run-lab.sh` call
+  it automatically.
+- `scripts/new_lab.py --class --industry --difficulty --out`: generates a themed, seeded, runnable
+  lab on the chassis for any taxonomy cell, with everything except the vulnerability. The
+  vulnerable slot variant, the oracle's `exploit()` and the lab card's `<FILL_...>` fields are left
+  for the agent, and `check_lab.py` / `verify_lab.py` fail until they are written.
+- `scripts/verify_lab.py <lab>`: one-command dynamic gate. Builds both variants, runs each with a
+  fresh flag, runs the dual oracle, checks container logs for the flag, tears down and writes
+  `artifacts/evidence/verify.json`. A generated lab verifies in about 15 seconds.
+- CI job `chassis`: builds the image, generates a lab, finishes it and verifies it in Docker.
+- Console **Running labs** panel: lists every deployed lab (local/public URL, uptime, running or
+  stopped) with per-lab **Stop** (closes the Cloudflare tunnel, removes the container) and
+  **Delete** (also removes the image and, for labs under `runs/` only, the generated files), plus
+  **Stop all**. Backed by `GET /api/labs` and CSRF-protected `POST /api/labs/{stop,delete,stop-all}`.
+- `scripts/run-lab.sh` records each deployed lab in `.factory/labs/<name>.json` (no flag or secret;
+  override with `FACTORY_STATE_DIR`) and labels single containers `vwf.lab=<name>`, so the console
+  finds labs after a restart.
+- Web console build timeout: in `scripts/factory_web.py`, a build with no lab after
+  `FACTORY_BUILD_TIMEOUT_MIN` minutes (default 30, `0` = no limit) is stopped and reported as timed
+  out.
+
+### Changed
+
+- The console's **Stop lab / Cancel build** button is now red so it's easy to find.
+
+### Fixed
+
+- Deploy retries on another free port when Docker refuses to publish one (`ports are not
+  available` / `/forwards/expose` 500, common with Docker Desktop on WSL). A pinned `--port`
+  still fails immediately. `verify_lab.py` retries the same way.
+- Console: Claude Code builds now stream progress into the Activity log (`--output-format stream-json`),
+  a reloaded page reconnects to the current build, and a failed build is labelled as such.
+  Existing setups: re-run `scripts/factory_setup.py` to pick up the new Claude command.
+
 ## 1.12.0 — 2026-12-25
 
 ### Added

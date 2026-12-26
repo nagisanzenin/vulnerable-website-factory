@@ -140,11 +140,40 @@ deployment record, TTL and teardown that a longer-lived internet lab still requi
 network that blocks UDP/7844 (some cloud VMs), the default QUIC tunnel dial times out — add
 `--protocol http2` to route the tunnel over TCP/443 instead.
 
+## Fast labs on the chassis
+
+Most of a lab is the same every time: server, sign-up, sessions, security headers, error pages,
+dependencies, Dockerfile, runbook and the generic half of the oracle. The **chassis** is that part,
+pre-built once as a Docker image (`vwf-chassis:<version>`, from `assets/chassis` + the design kit),
+so the AI only writes what makes a lab worth having: the product's look and story, and the
+vulnerability.
+
+```bash
+scripts/chassis.py ensure      # build the base image once (start.sh does this); rebuilds only after changes
+scripts/new_lab.py --class V04 --industry insurance --difficulty easy --out runs/insurance-v04-easy
+#   -> a themed, runnable product with seeded data and the flag in one restricted record
+#   -> left to finish: the vulnerable slot variant, exploit() in the oracle, the lab card
+scripts/check_lab.py runs/insurance-v04-easy     # static gate: fails until those are done
+scripts/verify_lab.py runs/insurance-v04-easy    # builds both variants, runs the dual oracle, tears down
+scripts/run-lab.sh runs/insurance-v04-easy --tunnel
+```
+
+On a warm machine `new_lab.py` takes well under a second, and `verify_lab.py` builds both
+variants and runs both oracle passes in about 15 seconds. There's no `apt` or `npm install` per lab.
+
+**Build & deploy** in the console (and `scripts/factory-build.sh`) uses this path by default for
+every non-expert cell: the lab is generated, the AI gets a short prompt covering only the
+remaining work (`references/15-chassis-lab.md`), and the build is gated on both
+`check_lab.py` and `verify_lab.py`. If the gate fails, the failures go back to the AI for up
+to two fix rounds. Uncheck **fast (chassis)** (or pass `--no-chassis`) to build from scratch.
+Expert chains still use the enterprise base.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on every pull request: the Python unit + package suite and a
-validation pass over every bundled example manifest, plus the enterprise-base API and slot
-oracle tests against a Postgres service.
+validation pass over every bundled example manifest, the enterprise-base API and slot oracle
+tests against a Postgres service, and a chassis job that builds the base image, generates a lab,
+finishes it and verifies both variants in Docker.
 
 ## Choose the next challenge automatically
 
@@ -217,14 +246,26 @@ Without `FACTORY_AGENT_CMD` it still does **Preview** and **dry run** (plan only
 UDP-blocked host the build request can pass `protocol: "http2"`. When a lab is live, **Stop lab**
 closes the tunnel and tears down its container(s) (set `FACTORY_DOCKER="sudo docker"` where needed).
 
+The **Running labs** panel lists every lab `run-lab.sh` has deployed (recorded in
+`.factory/labs/`, git-ignored), with its local and public URL, and survives a console restart:
+
+- **Stop** closes the lab's Cloudflare tunnel, so it stops serving traffic through Cloudflare, and
+  removes its container(s). The image and files stay, so it can be redeployed.
+- **Delete** also removes the image and, for generated labs under `runs/` only, the lab's files.
+  Labs under `examples/` and `assets/` are never deleted from disk. Coverage history is kept.
+- **Stop all** stops every running lab and any build in progress.
+
+A build that hasn't produced a lab after `FACTORY_BUILD_TIMEOUT_MIN` minutes (default 30; `0`
+disables the limit) is stopped automatically, so a stuck agent can't run forever.
+
 ![Factory console](docs/img/factory-console.png)
 
 ## One command: build and deploy the next lab
 
 `scripts/factory-build.sh` is the "one button". With no arguments it picks the least-covered
-coverage cell, generates the prompt, runs your headless coding agent to build the lab, verifies
-it, registers it, and stands it up on a Cloudflare tunnel — no typing about *what* to build, the
-matrix decides. The one thing you configure once is *which* agent does the build:
+coverage cell, generates the chassis lab and a short prompt, runs your headless coding agent to
+finish the lab, verifies it, registers it, and stands it up on a Cloudflare tunnel — no typing
+about *what* to build, the matrix decides. The one thing you configure once is *which* agent does the build:
 
 ```bash
 # point it at your headless coding agent (prompt_file / workdir / slug are substituted)
@@ -242,22 +283,24 @@ Use `--protocol http2` on networks that block UDP/7844.
 ## Build the next challenge end to end
 
 `scripts/build_challenge.py` is the orchestrator that chains the deterministic stages into one
-hands-off loop: **select** the least-covered cell → write the **prompt** → **build** (pluggable
-coding-agent CLI) → **verify** with `check_lab.py` → **register** the lab → **deploy** with
+hands-off loop: **select** the least-covered cell → **generate** a runnable chassis lab for
+non-expert cells (pass `--no-chassis` to build from scratch) → write the **prompt** → **build**
+(pluggable coding-agent CLI) → **verify** with `check_lab.py` (plus `verify_lab.py` for chassis
+labs, with up to `--fix-rounds` retries, default 2) → **register** the lab → **deploy** with
 `run-lab.sh`. The only non-deterministic stage is the build itself, supplied through
-`--agent-cmd` so any headless agent can fill it (`{prompt_file}`, `{workdir}`, `{slug}` are
-substituted).
+`--agent-cmd` so any headless agent can fill it (`{prompt_file}`, `{workdir}`, `{slug}`,
+`{lab_dir}` are substituted).
 
 ```bash
-# plan only: pick the cell and write the prompt, do nothing else
-scripts/build_challenge.py --workdir runs
+# plan only: pick the cell and write the prompt without generating a lab or running an agent
+scripts/build_challenge.py --workdir runs --dry-run
 
 # full loop with a coding-agent CLI, then register and tunnel it up
 scripts/build_challenge.py --workdir runs --industry education \
   --agent-cmd 'my-agent --file {prompt_file} --cwd {workdir}' --register --deploy
 
 # resume after a manual or worker build: verify, register, deploy an existing lab
-scripts/build_challenge.py --verify-only runs/education-v05 \
+scripts/build_challenge.py --verify-only runs/education-v05-easy \
   --class V05 --industry education --difficulty easy --register --deploy
 ```
 
@@ -268,7 +311,7 @@ scripts/build_challenge.py --verify-only runs/education-v05 \
 | `SKILL.md` | Main entry point: invariants, modes, gates and the end-to-end loop |
 | `start.sh` | One-script bootstrap: tool preflight, bundle build, connect-your-AI wizard and web console |
 | `SECURITY.md`, `CONTRIBUTING.md` | Disclosure policy, safe-operating boundaries and contributor rules |
-| `references/01`–`14` | Operating model, threats/difficulty, QA, oracle/flags, chains/novelty, benchmarking/retrospective, portability, safety, source traceability, platform mode, deployment, app design craft, standalone single-container labs, enterprise multi-tenant profile |
+| `references/01`–`15` | Operating model, threats/difficulty, QA, oracle/flags, chains/novelty, benchmarking/retrospective, portability, safety, source traceability, platform mode, deployment, app design craft, standalone single-container labs, enterprise multi-tenant profile, chassis labs (fast path) |
 | `coverage/` | Coverage taxonomy (`taxonomy.json`) and built-lab registry (`registry.json`) for deterministic challenge selection |
 | `templates/` | Briefs, blueprint, vulnerability/chain cards, lab card and runbook, QA/retro/campaign reports, state, run-request/run-record JSON |
 | `prompts/` | Independent QA reviewer, scenario reviewer and pilot-solver role cards |
@@ -281,8 +324,10 @@ scripts/build_challenge.py --verify-only runs/education-v05 \
 | `scripts/build_dashboard.py` | AI security effectiveness dashboard: re-scores every run and compares agents with denominators, Wilson intervals, slices, adjudication queue, app inventory and exclusions |
 | `scripts/run-lab.sh` | One-command build, runtime flag injection, health wait and optional Cloudflare quick tunnel for standalone or enterprise labs |
 | `scripts/select_challenge.py` | Deterministic least-covered coverage-cell selector and build-prompt generator |
-| `scripts/build_challenge.py`, `scripts/factory-build.sh` | End-to-end build orchestrator (select → prompt → coding agent → verify → register → deploy) and one-button shell wrapper |
+| `scripts/build_challenge.py`, `scripts/factory-build.sh` | End-to-end build orchestrator (select → generate chassis lab → prompt → coding agent → verify → register → deploy) and one-button shell wrapper |
 | `scripts/factory_setup.py`, `scripts/factory_web.py` | Interactive connect-your-AI onboarding wizard and local web console ("the button") |
+| `scripts/chassis.py`, `scripts/new_lab.py`, `scripts/verify_lab.py` | Pre-built lab base image, lab generator (everything but the vulnerability) and one-command dynamic gate (both builds + dual oracle) |
+| `assets/chassis/` | The chassis: Node runtime, auth, sessions, security headers, views, slot selector and the lab scaffold `new_lab.py` renders |
 | `assets/design-kit/` | Framework-free starting UI: tokens, themes, components, script, icons and reference screens |
 | `assets/enterprise-base/` | Keystone Procure: multi-tenant procurement platform (React SPA + TypeScript API + Postgres) with eight secure slots, deterministic seed, security test suite, Dockerfile with build-time slot pruning and compose stack |
 | `examples/dashboard-demo/` | Seeded synthetic campaign (three apps, two agent versions, provisional and excluded runs) for the dashboard |

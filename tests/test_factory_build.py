@@ -26,6 +26,7 @@ class FactoryBuildTest(unittest.TestCase):
         self.assertEqual(res.returncode, 0, res.stderr)
         self.assertNotIn("claude --cwd", res.stdout)
         self.assertNotIn("claude -p \"$(cat {prompt_file})\" --cwd", res.stdout)
+        self.assertNotIn("set -euo pipefail", res.stdout)
         self.assertIn("--allow-public-local-only", res.stdout)
 
     def test_dry_run_writes_prompt(self) -> None:
@@ -60,7 +61,7 @@ class FactoryBuildTest(unittest.TestCase):
         with TemporaryDirectory() as d:
             wd = Path(d) / "runs"
             res = run(
-                ["--difficulty", "easy", "--workdir", str(wd), "--no-register", "--no-deploy"],
+                ["--difficulty", "easy", "--no-chassis", "--workdir", str(wd), "--no-register", "--no-deploy"],
                 env_extra={"FACTORY_AGENT_CMD": "mkdir -p {workdir}/{slug}"},
             )
             self.assertIn("build   :", res.stdout)

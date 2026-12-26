@@ -140,9 +140,16 @@ solve, một score. Chỉ scale sau khi slice đầu xanh.
 ## Cấu trúc
 
 - `SKILL.md` — entry point, invariant, gate, loop.
-- `references/01`–`14` — mô hình vận hành, threat/độ khó, QA, oracle/flag, chain/novel,
+- `references/01`–`15` — mô hình vận hành, threat/độ khó, QA, oracle/flag, chain/novel,
   benchmark/retrospective, portability, an toàn, traceability, platform mode, deployment,
-  thiết kế ứng dụng chuyên nghiệp, lab đơn lẻ một container, profile enterprise đa tenant.
+  thiết kế ứng dụng chuyên nghiệp, lab đơn lẻ một container, profile enterprise đa tenant,
+  lab trên chassis (đường nhanh).
+- `assets/chassis/` — chassis dựng sẵn (`vwf-chassis:<version>`): runtime Node, auth, session,
+  security headers, giao diện từ design kit, bộ chọn slot lúc build và scaffold sinh lab nhanh.
+  Xem `references/15-chassis-lab.md`.
+- `scripts/chassis.py`, `scripts/new_lab.py`, `scripts/verify_lab.py` — dựng/kiểm tra base image
+  chassis, sinh lab hoàn chỉnh (chừa phần lỗ hổng, exploit oracle và lab card cho AI) và cổng
+  kiểm thử động (build hai biến thể + chạy dual oracle trong Docker).
 - `assets/enterprise-base/` — Keystone Procure: nền tảng mua sắm và phê duyệt đa tenant
   (React SPA + API TypeScript + Postgres) với tám slot secure, seed tất định, bộ test bảo mật,
   Dockerfile chọn variant lúc build và compose. Xem `references/14-enterprise-profile.md`.

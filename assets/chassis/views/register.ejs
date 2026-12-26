@@ -1,0 +1,15 @@
+<%- include('partials/head', { title: 'Create your workspace' }) %>
+<section class="auth-card card">
+  <h1>Create your workspace</h1>
+  <p class="text-muted">Your company gets its own private <%= brand.product %> workspace.</p>
+  <% if (error) { %><p class="alert alert--danger" role="alert"><%= error %></p><% } %>
+  <form class="stack" action="/register" method="post">
+    <div class="field"><label for="company">Company name</label><input class="input" id="company" name="company" autocomplete="organization" maxlength="80" required></div>
+    <div class="field"><label for="name">Your name</label><input class="input" id="name" name="name" autocomplete="name" maxlength="80"></div>
+    <div class="field"><label for="email">Work email</label><input class="input" id="email" name="email" type="email" autocomplete="username" maxlength="120" required></div>
+    <div class="field"><label for="password">Password</label><input class="input" id="password" name="password" type="password" autocomplete="new-password" minlength="8" required></div>
+    <button class="btn btn--primary" type="submit">Create workspace</button>
+  </form>
+  <p class="text-muted">Already have an account? <a href="/login">Sign in</a></p>
+</section>
+<%- include('partials/foot') %>

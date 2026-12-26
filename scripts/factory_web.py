@@ -2,9 +2,11 @@
 """Local control panel (the "button") for the factory.
 
 Open it in a browser, optionally pick an industry/class/difficulty, and click Build. The machine
-then does the deterministic loop for you: pick the least-covered coverage cell -> generate the
-prompt -> run your headless coding agent (FACTORY_AGENT_CMD) to build the lab -> verify with
-check_lab.py -> register -> stand it up on a Cloudflare tunnel. The live URL appears in the page.
+then does the deterministic loop for you: pick the least-covered coverage cell -> generate a
+runnable chassis lab (everything but the vulnerability) -> run your headless coding agent
+(FACTORY_AGENT_CMD) to finish it -> verify with check_lab.py and verify_lab.py -> register ->
+stand it up on a Cloudflare tunnel. The live URL appears in the page. Uncheck "fast (chassis)"
+to build from scratch instead.
 
 Run:
   scripts/factory_web.py                 # serves on http://127.0.0.1:8099
@@ -29,9 +31,11 @@ import os
 import re
 import secrets
 import shlex
+import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
@@ -221,6 +225,12 @@ def build_cmd(options: dict) -> list[str]:
     if protocol is not None and protocol != "":
         if not isinstance(protocol, str) or protocol not in VALID_PROTOCOLS:
             raise ValueError(f"invalid protocol: {protocol!r} (must be one of {', '.join(VALID_PROTOCOLS)})")
+    for bkey in ("chassis", "dry_run", "register", "deploy"):
+        bval = options.get(bkey)
+        if bval is not None and not isinstance(bval, bool):
+            raise ValueError(f"{bkey} must be a boolean")
+    if options.get("chassis") is False:
+        cmd.append("--no-chassis")
     if options.get("dry_run"):
         cmd.append("--dry-run")
         return cmd  # plan mode: no agent, no side effects
@@ -270,6 +280,19 @@ def parse_deploy_meta(lines) -> tuple[str | None, str | None, bool]:
     return name, lab_dir, compose
 
 
+DEFAULT_BUILD_TIMEOUT_MIN = 30
+
+
+def build_timeout_seconds() -> int:
+    """Build time limit from FACTORY_BUILD_TIMEOUT_MIN (minutes; 0 disables; default 30)."""
+    raw = (os.environ.get("FACTORY_BUILD_TIMEOUT_MIN") or "").strip()
+    try:
+        minutes = int(raw) if raw else DEFAULT_BUILD_TIMEOUT_MIN
+    except ValueError:
+        minutes = DEFAULT_BUILD_TIMEOUT_MIN
+    return max(0, minutes) * 60
+
+
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
@@ -284,6 +307,7 @@ class Job:
         self.id = uuid.uuid4().hex[:12]
         self.cmd = cmd
         self.lines: list[str] = []
+        self.stamps: list[float] = []
         self.status = "running"  # running | done | error | stopped
         self.url: str | None = None
         self.ready = False        # public/local URL has answered 200
@@ -291,8 +315,16 @@ class Job:
         self.proc: subprocess.Popen | None = None
         self.started = time.monotonic()
         self._last_out = self.started
+        self.timeout_s = build_timeout_seconds()
+        self.timed_out = False
+        self.tick_s = 5.0
         self._lock = threading.Lock()
         self._stop_event = threading.Event()
+
+    def _append(self, line: str) -> None:
+        """Record one activity line and the wall-clock time it arrived. Caller holds self._lock."""
+        self.lines.append(line)
+        self.stamps.append(time.time())
 
     def is_running(self) -> bool:
         with self._lock:
@@ -304,15 +336,27 @@ class Job:
 
     def _heartbeat(self) -> None:
         """Append a heartbeat line when the build goes quiet, so the panel always shows it's alive
-        (the agent stage can run for minutes with little output)."""
-        while not self._stop_event.wait(5):
+        (the agent stage can run for minutes with little output), and abort a build that runs past
+        its time limit before producing a lab URL. A deployed lab (URL known) is never timed out."""
+        while not self._stop_event.wait(self.tick_s):
             with self._lock:
                 if self.status != "running":
                     return
-                if time.monotonic() - self._last_out >= 15:
-                    elapsed = int(time.monotonic() - self.started)
-                    self.lines.append(f"... still working ({elapsed}s elapsed)")
+                elapsed = int(time.monotonic() - self.started)
+                if self.timeout_s and self.url is None and elapsed >= self.timeout_s:
+                    self.timed_out = True
+                    self._append(
+                        f"BUILD TIMED OUT after {self.timeout_s // 60} min with no lab yet; stopping it. "
+                        "Raise FACTORY_BUILD_TIMEOUT_MIN to allow longer builds (0 = no limit)."
+                    )
+                elif time.monotonic() - self._last_out >= 15:
+                    self._append(f"... still working ({elapsed}s elapsed)")
                     self._last_out = time.monotonic()
+                    continue
+                else:
+                    continue
+            self.stop()
+            return
 
     @staticmethod
     def _terminate_proc(proc: subprocess.Popen) -> None:
@@ -347,7 +391,7 @@ class Job:
         except Exception as exc:  # pragma: no cover - defensive
             with self._lock:
                 if self.status != "stopped":
-                    self.lines.append(f"failed to start: {exc}")
+                    self._append(f"failed to start: {exc}")
                     self.status = "error"
             return
         stopped_early = False
@@ -369,13 +413,13 @@ class Job:
                     in_run_lab = True
                 first_public = False
                 with self._lock:
-                    self.lines.append(line)
+                    self._append(line)
                     self._last_out = time.monotonic()
                     if in_run_lab:
                         pm = _PUBLIC_URL_RE.match(line)
                         if pm and not self.url:
                             self.url = pm.group(1)
-                            self.lines.append("checking the public URL is reachable...")
+                            self._append("checking the public URL is reachable...")
                             first_public = True
                         else:
                             lm = _LOCAL_URL_RE.match(line)
@@ -413,7 +457,7 @@ class Job:
                                 return
                             self.ready = True
                             self.probe_done = True
-                            self.lines.append("public URL is ready (200 OK)")
+                            self._append("public URL is ready (200 OK)")
                         return
             except Exception:
                 pass
@@ -423,7 +467,7 @@ class Job:
             if self.status != "running":
                 return
             if not self.ready:
-                self.lines.append("could not confirm the public URL within the time limit")
+                self._append("could not confirm the public URL within the time limit")
             self.probe_done = True
 
     def snapshot(self, since: int) -> dict:
@@ -431,7 +475,16 @@ class Job:
         with self._lock:
             return {"status": self.status, "url": self.url, "ready": self.ready,
                     "probe_done": self.probe_done, "elapsed": int(time.monotonic() - self.started),
-                    "lines": self.lines[since:], "total": len(self.lines)}
+                    "timed_out": self.timed_out,
+                    "lines": self.lines[since:], "stamps": self._stamps_since(since),
+                    "total": len(self.lines)}
+
+    def _stamps_since(self, since: int) -> list[float | None]:
+        stamps = self.stamps[since:]
+        missing = len(self.lines) - since - len(stamps)
+        if missing > 0:
+            stamps = [*stamps, *([None] * missing)]
+        return stamps
 
     def stop(self) -> None:
         """Close the tunnel and tear down the lab's container(s). Signals the process group (which
@@ -445,7 +498,7 @@ class Job:
         self._stop_event.set()
         if proc:
             self._terminate_proc(proc)
-        docker = shlex.split(os.environ.get("FACTORY_DOCKER", "docker"))
+        docker = _docker()
         try:
             if compose and lab_dir:
                 raw_path = Path(lab_dir) if os.path.isabs(lab_dir) else (ROOT / lab_dir)
@@ -460,19 +513,21 @@ class Job:
                                    stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
                 else:
                     with self._lock:
-                        self.lines.append("teardown skipped: lab dir outside factory root")
+                        self._append("teardown skipped: lab dir outside factory root")
             elif name and _CONTAINER_NAME_RE.fullmatch(name):
                 subprocess.run([*docker, "rm", "-f", "--", name], timeout=120,
                                stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
         except Exception as exc:  # pragma: no cover - teardown is best-effort
             with self._lock:
-                self.lines.append(f"teardown warning: {exc}")
+                self._append(f"teardown warning: {exc}")
         with self._lock:
-            self.lines.append("lab stopped and torn down")
+            self.url = None
+            self._append("lab stopped and torn down" if name is not None else "build cancelled")
 
 
 JOBS: dict[str, Job] = {}
 JOBS_LOCK = threading.Lock()
+LABS_STATE_LOCK = threading.Lock()
 
 
 def _prune_finished_jobs_locked() -> None:
@@ -482,12 +537,366 @@ def _prune_finished_jobs_locked() -> None:
         JOBS.pop(jid, None)
 
 
+def current_job_payload() -> dict:
+    """The newest actively running job, so a reloaded page can pick its progress back up."""
+    with JOBS_LOCK:
+        jobs = list(JOBS.items())
+    live = [job_id for job_id, job in jobs if job.is_running()]
+    return {"job_id": live[-1] if live else None}
+
+
+def _mark_done_job_stopped(job: Job) -> None:
+    with job._lock:
+        if job.status == "done":
+            job.status = "stopped"
+            job.url = None
+
+
 def _stop_all_jobs() -> None:
     with JOBS_LOCK:
         jobs = list(JOBS.values())
     for job in jobs:
         if job.is_running():
             job.stop()
+        else:
+            _mark_done_job_stopped(job)
+
+
+# --- Running labs -------------------------------------------------------------------------------
+# run-lab.sh records each deployed lab in .factory/labs/<name>.json and labels single containers
+# vwf.lab=<name>. Only labs found there can be stopped or deleted from the console.
+
+_STATE_LOCAL_URL_RE = re.compile(r"^http://127\.0\.0\.1:\d{1,5}$")
+_STATE_PUBLIC_URL_RE = re.compile(r"^https://[a-z0-9-]+\.trycloudflare\.com$")
+
+
+class LabError(Exception):
+    def __init__(self, message: str, code: int = 400):
+        super().__init__(message)
+        self.code = code
+
+
+def labs_dir() -> Path:
+    return Path(os.environ.get("FACTORY_STATE_DIR") or (ROOT / ".factory" / "labs"))
+
+
+def _docker() -> list[str]:
+    return shlex.split(os.environ.get("FACTORY_DOCKER") or "docker") or ["docker"]
+
+
+def _running_containers() -> tuple[bool, set[str], set[str], set[str]]:
+    """(docker reachable, container names, compose projects, vwf.lab labels) of running containers."""
+    fmt = '{{.Names}}|{{.Label "com.docker.compose.project"}}|{{.Label "vwf.lab"}}'
+    try:
+        res = subprocess.run([*_docker(), "ps", "--format", fmt], capture_output=True, text=True, timeout=15)
+    except (OSError, subprocess.SubprocessError):
+        return False, set(), set(), set()
+    if res.returncode != 0:
+        return False, set(), set(), set()
+    names: set[str] = set()
+    projects: set[str] = set()
+    labelled: set[str] = set()
+    for line in res.stdout.splitlines():
+        parts = (line.split("|") + ["", ""])[:3]
+        if parts[0]:
+            names.add(parts[0])
+        if parts[1]:
+            projects.add(parts[1])
+        if parts[2] and _CONTAINER_NAME_RE.fullmatch(parts[2]):
+            labelled.add(parts[2])
+    return True, names, projects, labelled
+
+
+def _pid_is(pid, needle: str, local_url: str | None = None) -> bool:
+    """True when pid is a live non-zombie process whose executable basename equals needle (and,
+    when local_url is given, whose argv includes local_url)."""
+    if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 1:
+        return False
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return False
+    try:
+        res = subprocess.run(
+            ["ps", "-ww", "-p", str(pid), "-o", "stat=", "-o", "args="],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    if res.returncode != 0:
+        return False
+    lines = [ln.strip() for ln in res.stdout.splitlines() if ln.strip()]
+    if not lines:
+        return False
+    parts = lines[0].split(None, 1)
+    if len(parts) < 2:
+        return False
+    stat_str, args = parts[0], parts[1].strip()
+    if not stat_str or "Z" in stat_str or not args:
+        return False
+    try:
+        tokens = shlex.split(args)
+    except ValueError:
+        tokens = args.split()
+    argv0 = tokens[0] if tokens else ""
+    if not argv0 or Path(argv0).name != needle:
+        return False
+    if local_url and not any(t == local_url or t.endswith(f"={local_url}") for t in tokens):
+        return False
+    return True
+
+
+def _stop_tunnel(pid, local_url: str | None) -> bool:
+    """Send SIGTERM to cloudflared, wait up to ~2s, escalate to SIGKILL if still alive.
+    Returns True if the tunnel process is gone (or was not running)."""
+    if not _pid_is(pid, "cloudflared", local_url):
+        return True
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except OSError:
+        return not _pid_is(pid, "cloudflared", local_url)
+    deadline = time.monotonic() + 2.0
+    while time.monotonic() < deadline:
+        if not _pid_is(pid, "cloudflared", local_url):
+            return True
+        time.sleep(0.1)
+    if _pid_is(pid, "cloudflared", local_url):
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except OSError:
+            pass
+        kill_deadline = time.monotonic() + 0.5
+        while time.monotonic() < kill_deadline:
+            if not _pid_is(pid, "cloudflared", local_url):
+                return True
+            time.sleep(0.05)
+    return not _pid_is(pid, "cloudflared", local_url)
+
+
+def _read_state(name: str) -> dict | None:
+    if not _CONTAINER_NAME_RE.fullmatch(name):
+        return None
+    path = labs_dir() / f"{name}.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict) or data.get("name") != name:
+        return None
+    return data
+
+
+def _write_state_unlocked(name: str, data: dict) -> None:
+    path = labs_dir() / f"{name}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(dir=str(path.parent), prefix=f".{name}.", suffix=".tmp")
+    closed = False
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            closed = True
+            json.dump(data, fh, indent=2)
+        os.replace(tmp_name, path)
+    except Exception:
+        if not closed:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+
+
+def _resolve_lab_dir(lab_dir) -> Path | None:
+    if not isinstance(lab_dir, str) or not lab_dir:
+        return None
+    try:
+        p = Path(lab_dir)
+        if not p.is_absolute():
+            p = ROOT / p
+        return p.resolve()
+    except (OSError, RuntimeError):
+        return None
+
+
+def _runs_dir_for(lab_dir) -> Path | None:
+    """The lab dir resolved, only when it is a generated lab strictly inside runs/ (safe to delete)."""
+    resolved = _resolve_lab_dir(lab_dir)
+    if resolved is None:
+        return None
+    runs = (ROOT / "runs").resolve()
+    if resolved == runs or not resolved.is_relative_to(runs) or not resolved.is_dir():
+        return None
+    return resolved
+
+
+def _inside_root(lab_dir) -> Path | None:
+    resolved = _resolve_lab_dir(lab_dir)
+    if resolved is None:
+        return None
+    return resolved if resolved.is_relative_to(ROOT.resolve()) and resolved.is_dir() else None
+
+
+def _display_dir(lab_dir) -> str | None:
+    inside = _inside_root(lab_dir)
+    if inside is None:
+        return lab_dir if isinstance(lab_dir, str) else None
+    return str(inside.relative_to(ROOT.resolve()))
+
+
+def list_labs() -> dict:
+    """Every lab the factory has deployed, with live container and tunnel status."""
+    docker_ok, names, projects, labelled = _running_containers()
+    labs: list[dict] = []
+    seen: set[str] = set()
+    state_dir = labs_dir()
+    paths = sorted(state_dir.glob("*.json")) if state_dir.is_dir() else []
+    for path in paths:
+        st = _read_state(path.stem)
+        if st is None:
+            continue
+        name = st["name"]
+        mode = "compose" if st.get("mode") == "compose" else "single"
+        running = (name in projects) if mode == "compose" else (name in names)
+        local_url = st.get("local_url") if isinstance(st.get("local_url"), str) else ""
+        public_url = st.get("public_url") if isinstance(st.get("public_url"), str) else ""
+        tunnel = _pid_is(st.get("tunnel_pid"), "cloudflared", local_url or None)
+        active = running or tunnel
+        raw_started = st.get("started_at")
+        started_at = raw_started if isinstance(raw_started, int) and not isinstance(raw_started, bool) else None
+        labs.append({
+            "name": name,
+            "mode": mode,
+            "lab_dir": _display_dir(st.get("lab_dir")),
+            "status": "running" if active else "stopped",
+            "tunnel": tunnel,
+            "local_url": local_url if running and _STATE_LOCAL_URL_RE.fullmatch(local_url) else None,
+            "public_url": public_url if tunnel and _STATE_PUBLIC_URL_RE.fullmatch(public_url) else None,
+            "started_at": started_at,
+            "deletes_files": _runs_dir_for(st.get("lab_dir")) is not None,
+        })
+        seen.add(name)
+    for name in sorted(labelled - seen):
+        labs.append({"name": name, "mode": "single", "lab_dir": None, "status": "running",
+                     "tunnel": False, "local_url": None, "public_url": None,
+                     "started_at": None, "deletes_files": False})
+    return {"docker": docker_ok, "labs": labs}
+
+
+def _quiet(cmd: list[str], cwd: Path | None = None) -> None:
+    try:
+        subprocess.run(cmd, cwd=str(cwd) if cwd else None, timeout=180,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def _compose_down(docker: list[str], name: str, lab_dir, *, remove_images: bool = False) -> None:
+    cmd = [*docker, "compose", "-p", name, "down", "-v"]
+    if remove_images:
+        cmd += ["--rmi", "local"]
+    cwd = _inside_root(lab_dir)
+    if cwd is not None:
+        _quiet(cmd, cwd=cwd)
+        return
+    with tempfile.TemporaryDirectory(prefix="vwf-compose-") as empty_dir:
+        _quiet(cmd, cwd=Path(empty_dir))
+
+
+def _resolve_lab(name) -> tuple[str, dict | None]:
+    if not isinstance(name, str) or not _CONTAINER_NAME_RE.fullmatch(name):
+        raise LabError("invalid lab name")
+    st = _read_state(name)
+    if st is None:
+        _, _, _, labelled = _running_containers()
+        if name not in labelled:
+            raise LabError(f"unknown lab: {name}", 404)
+    return name, st
+
+
+def _stop_owning_jobs(name: str) -> None:
+    with JOBS_LOCK:
+        jobs = list(JOBS.values())
+    for job in jobs:
+        with job._lock:
+            status = job.status
+            owner = parse_deploy_meta(job.lines)[0]
+        if owner != name:
+            continue
+        if status == "running":
+            job.stop()
+        elif status == "done":
+            _mark_done_job_stopped(job)
+
+
+def stop_lab(name) -> dict:
+    """Close the lab's Cloudflare tunnel and remove its container(s). The image and files stay, so
+    the lab shows as stopped and can still be deleted."""
+    name, st = _resolve_lab(name)
+    _stop_owning_jobs(name)
+    docker = _docker()
+    tunnel_dead = True
+    if st is not None:
+        local_url = st.get("local_url") if isinstance(st.get("local_url"), str) else ""
+        tunnel_dead = _stop_tunnel(st.get("tunnel_pid"), local_url or None)
+    if st is not None and st.get("mode") == "compose":
+        _compose_down(docker, name, st.get("lab_dir"), remove_images=False)
+    else:
+        _quiet([*docker, "rm", "-f", "--", name])
+    if st is not None and tunnel_dead:
+        with LABS_STATE_LOCK:
+            cur = _read_state(name)
+            if cur is not None:
+                cur.update(public_url=None, tunnel_pid=None)
+                try:
+                    _write_state_unlocked(name, cur)
+                except OSError:
+                    pass
+    return {"stopped": True, "name": name}
+
+
+def delete_lab(name, remove_files: bool = True) -> dict:
+    """Stop the lab, remove its image(s) and record, and (for generated labs in runs/ only) its
+    files. Labs under examples/ or assets/ are never deleted from disk."""
+    name, st = _resolve_lab(name)
+    _stop_owning_jobs(name)
+    docker = _docker()
+    if st is not None:
+        local_url = st.get("local_url") if isinstance(st.get("local_url"), str) else ""
+        _stop_tunnel(st.get("tunnel_pid"), local_url or None)
+    if st is not None and st.get("mode") == "compose":
+        _compose_down(docker, name, st.get("lab_dir"), remove_images=True)
+    else:
+        _quiet([*docker, "rm", "-f", "--", name])
+        _quiet([*docker, "rmi", "-f", "--", name])
+    files_removed = False
+    target = _runs_dir_for(st.get("lab_dir")) if (st is not None and remove_files) else None
+    if target is not None:
+        shutil.rmtree(target, ignore_errors=True)
+        files_removed = not target.exists()
+    with LABS_STATE_LOCK:
+        try:
+            (labs_dir() / f"{name}.json").unlink()
+        except OSError:
+            pass
+    return {"deleted": True, "name": name, "files_removed": files_removed}
+
+
+def stop_all_labs() -> dict:
+    _stop_all_jobs()
+    stopped = []
+    for lab in list_labs()["labs"]:
+        if lab["status"] == "running" or lab.get("tunnel"):
+            try:
+                stop_lab(lab["name"])
+                stopped.append(lab["name"])
+            except LabError:
+                pass
+    return {"stopped": stopped}
 
 
 PAGE = """<!doctype html>
@@ -526,6 +935,14 @@ pre{background:#0a0e16;border:1px solid var(--line);border-radius:8px;padding:12
 .banner.off{background:#241a10;border-color:#4d3a1f;color:var(--warn)}
 .banner .dot{width:9px;height:9px;border-radius:50%;background:currentColor;flex:0 0 auto}
 .banner code{background:#0a0e16;border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--ink)}
+.danger{background:#2a1215;border-color:#7f1d1d;color:#fca5a5}.danger:not(:disabled):hover{background:#3b1519}
+.sm{min-height:36px;padding:6px 12px;font-size:13px}
+.cardhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.cardhead h2{margin:0}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.lab{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;margin-top:10px;background:#0e1521;border:1px solid var(--line);border-radius:9px}
+.lab .nm{font-weight:700}.lab .meta{color:var(--muted);font-size:12.5px;margin-top:3px}.lab .links a{color:var(--good);font-size:13px;margin-right:12px;word-break:break-all}
+.pill{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:6px;font-size:11.5px;font-weight:600;border:1px solid var(--line);color:var(--muted)}
+.pill.run{color:var(--good);border-color:#1f4d36}.pill.pub{color:var(--warn);border-color:#4d3a1f}
 @media (max-width:640px){.row{grid-template-columns:1fr}}
 </style></head><body><div class="wrap">
 <h1>Vulnerable Website Factory</h1>
@@ -541,11 +958,18 @@ pre{background:#0a0e16;border:1px solid var(--line);border-radius:8px;padding:12
   <div class="controls">
     <button class="primary" id="build" type="button">Build &amp; deploy</button>
     <button class="ghost" id="preview" type="button">Preview pick</button>
-    <button class="ghost" id="stop" type="button" disabled>Stop lab</button>
+    <button class="danger" id="stop" type="button" disabled>Stop lab</button>
+    <label class="check" for="fast"><input type="checkbox" id="fast" checked> fast (chassis)</label>
     <label class="check" for="dry"><input type="checkbox" id="dry"> dry run (plan only, no agent)</label>
   </div>
   <p class="pick" id="pick"></p>
   <div class="url" id="urlbox"><span id="urlstate">Live:</span> <a id="urllink" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-disabled="true"></a></div>
+</div>
+
+<div class="card">
+  <div class="cardhead"><h2>Running labs</h2><div class="acts"><button class="ghost sm" id="labsrefresh" type="button">Refresh</button><button class="danger sm" id="stopall" type="button" disabled>Stop all</button></div></div>
+  <p class="muted" id="labsnote" style="margin-top:8px">Loading&hellip;</p>
+  <div id="labs"></div>
 </div>
 
 <div class="card">
@@ -570,27 +994,55 @@ async function loadOpts(){try{const d=await fetchJson('api/options');opt($('#ind
 async function loadCov(){try{const d=await fetchJson('api/coverage');$('#covsum').textContent=`${d.total_labs} labs built across ${d.total_cells} matrix cells`;const g=$('#cov');g.replaceChildren();for(const c of Object.keys(d.per_class||{})){const n=d.per_class[c];const el=document.createElement('div');el.className='cell '+(n?'some':'zero');const num=document.createElement('div');num.className='n';num.textContent=String(n);const lbl=document.createElement('div');lbl.textContent=c;el.append(num,lbl);g.appendChild(el)}}catch(e){$('#covsum').textContent='Failed to load coverage: '+e.message}}
 async function loadStatus(){try{const d=await fetchJson('api/status');const b=$('#status'),t=$('#statustext');t.replaceChildren();if(d.connected){b.className='banner on';const bold=document.createElement('b');bold.textContent=d.label||d.provider||'custom command';t.append(document.createTextNode('AI connected: '),bold,document.createTextNode(' \u2014 ready to build & deploy.'))}else{b.className='banner off';const code=document.createElement('code');code.textContent=d.setup_cmd||'scripts/factory_setup.py';t.append(document.createTextNode('No AI connected. Run '),code,document.createTextNode(' to pick your AI and sign in. Preview and dry run still work without it.'))}}catch(e){}}
 async function preview(){try{const q=new URLSearchParams(sel());const d=await fetchJson('api/plan?'+q);const s=d.selection;const p=$('#pick');p.replaceChildren();const bold=document.createElement('b');bold.textContent=s.class;p.append(document.createTextNode('Next: '),bold,document.createTextNode(` \u00b7 ${s.industry} \u00b7 ${s.difficulty}`));if(d.local_only){const badge=document.createElement('span');badge.className='badge';badge.textContent='local only (no public tunnel)';p.appendChild(badge)}}catch(e){$('#pick').textContent=e.message}}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function ago(t){const s=Math.max(0,Math.floor(Date.now()/1000)-t);if(s<60)return s+'s';if(s<3600)return Math.floor(s/60)+'m';return Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m'}
+function clock(t){const d=t?new Date(t*1000):new Date();return d.toLocaleTimeString([], {hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+function stamped(lines,stamps){return lines.map((ln,i)=>clock(stamps&&stamps[i])+'  '+ln).join('\\n')}
+function logLine(msg){const log=$('#log');log.textContent+='\\n'+clock()+'  '+msg;log.scrollTop=log.scrollHeight}
+function linkTo(url,prefix){const a=el('a',null,prefix+url);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a}
+let labsKey='',labsTimer=null,labsInFlight=false,labsPending=false;
+const busyLabs=new Map();
+function markBusy(key,delta){const n=(busyLabs.get(key)||0)+delta;if(n>0)busyLabs.set(key,n);else busyLabs.delete(key)}
+async function labAction(path,body,btn,busy){const name=body&&body.name;const row=btn.closest('.lab');const btns=row?[...row.querySelectorAll('button')]:[btn];const prev=btns.map(b=>({b,d:b.disabled,t:b.textContent}));if(name)markBusy(name,1);btns.forEach(b=>b.disabled=true);btn.textContent=busy;try{await fetchJson(path,{method:'POST',headers:postHeaders(),body:JSON.stringify(body)})}catch(e){if(name)markBusy(name,-1);$('#labsnote').textContent=e.message;prev.forEach(({b,d,t})=>{b.disabled=d;b.textContent=t});labsKey='';return}if(name)markBusy(name,-1);labsKey='';loadLabs();loadCov()}
+function renderLabs(d){if(busyLabs.size)return;const key=JSON.stringify(d)+Math.floor(Date.now()/60000);if(key===labsKey)return;labsKey=key;const box=$('#labs'),note=$('#labsnote');box.replaceChildren();const labs=d.labs||[];const live=labs.filter(l=>l.status==='running'||l.tunnel);$('#stopall').disabled=!live.length;
+  if(!d.docker)note.textContent='Docker is not reachable, so running labs cannot be checked.';
+  else if(!labs.length)note.textContent='No labs deployed yet. A lab shows up here once it is running.';
+  else note.textContent=live.length+' running, '+(labs.length-live.length)+' stopped. Stop closes the Cloudflare tunnel and removes the container; Delete also removes the image and generated files.';
+  if(!live.length&&currentJob&&!$('#build').disabled){currentJob=null;setStopState(false,'Stop lab');$('#urlbox').style.display='none'}
+  for(const l of labs){const isLive=l.status==='running'||l.tunnel;const row=el('div','lab'),info=el('div'),top=el('div');top.append(el('span','nm',l.name),el('span','pill'+(isLive?' run':''),l.status));if(l.public_url)top.append(el('span','pill pub','public via Cloudflare'));info.append(top);
+    const meta=[l.mode==='compose'?'compose':'single container'];if(l.lab_dir)meta.push(l.lab_dir);if(isLive&&l.started_at)meta.push('up '+ago(l.started_at));info.append(el('div','meta',meta.join(' \u00b7 ')));
+    const links=el('div','links');if(l.local_url)links.append(linkTo(l.local_url,'local: '));if(l.public_url)links.append(linkTo(l.public_url,'public: '));if(links.childNodes.length)info.append(links);
+    const acts=el('div','acts'),stop=el('button','danger sm','Stop'),del=el('button','ghost sm','Delete');stop.type=del.type='button';stop.disabled=!isLive;
+    stop.onclick=()=>labAction('api/labs/stop',{name:l.name},stop,'Stopping\u2026');
+    del.onclick=()=>{if(!confirm('Delete '+l.name+'? This stops it and removes its container and image'+(l.deletes_files?' and the generated files in '+l.lab_dir:'')+'.'))return;labAction('api/labs/delete',{name:l.name},del,'Deleting\u2026')};
+    acts.append(stop,del);row.append(info,acts);box.append(row)}}
+async function loadLabs(){if(labsInFlight){labsPending=true;return}labsInFlight=true;try{renderLabs(await fetchJson('api/labs'))}catch(e){labsKey='';$('#labsnote').textContent='Failed to load labs: '+e.message}finally{labsInFlight=false;if(labsPending){labsPending=false;loadLabs()}}}
+function scheduleLabs(){clearTimeout(labsTimer);labsTimer=setTimeout(async()=>{await loadLabs();scheduleLabs()},5000)}
+async function stopAll(){if(!confirm('Stop every running lab and close all Cloudflare tunnels?'))return;const b=$('#stopall');markBusy('__all__',1);b.disabled=true;b.textContent='Stopping\u2026';try{await fetchJson('api/labs/stop-all',{method:'POST',headers:postHeaders(),body:'{}'})}catch(e){markBusy('__all__',-1);$('#labsnote').textContent=e.message;b.disabled=false;b.textContent='Stop all';labsKey='';return}markBusy('__all__',-1);b.textContent='Stop all';labsKey='';if(currentJob){pollGen++;clearTimeout(timer);timer=null;currentJob=null;setStopState(false,'Stop lab');resetBtn();$('#urlbox').style.display='none';logLine('all labs stopped')}loadLabs()}
 let timer=null,currentJob=null,pollGen=0;
 function resetBtn(){$('#build').disabled=false;$('#build').textContent='Build & deploy'}
 function setStopState(enabled,label){const s=$('#stop');s.disabled=!enabled;s.textContent=label||'Stop lab'}
 function setLinkState(url,ready){const link=$('#urllink');link.textContent=url;if(ready){link.setAttribute('href',url);link.removeAttribute('tabindex');link.removeAttribute('aria-disabled');link.classList.remove('wait')}else{link.removeAttribute('href');link.setAttribute('tabindex','-1');link.setAttribute('aria-disabled','true');link.classList.add('wait')}}
-async function stopLab(){if(!currentJob)return;const jobId=currentJob;const prevLabel=$('#stop').textContent;setStopState(false,'Stopping\u2026');try{await fetchJson('api/build/stop?job_id='+encodeURIComponent(jobId),{method:'POST',headers:postHeaders(),body:'{}'})}catch(e){$('#log').textContent+='\nFailed to stop lab: '+e.message;setStopState(true,prevLabel);return}pollGen++;clearTimeout(timer);timer=null;$('#urlbox').style.display='none';$('#log').textContent+='\nlab stopped and torn down';currentJob=null;setStopState(false,'Stop lab');resetBtn();loadCov();preview()}
+async function stopLab(){if(!currentJob)return;const jobId=currentJob;const prevLabel=$('#stop').textContent;setStopState(false,'Stopping\u2026');try{await fetchJson('api/build/stop?job_id='+encodeURIComponent(jobId),{method:'POST',headers:postHeaders(),body:'{}'})}catch(e){logLine('Failed to stop lab: '+e.message);setStopState(true,prevLabel);return}pollGen++;clearTimeout(timer);timer=null;$('#urlbox').style.display='none';logLine('lab stopped and torn down');currentJob=null;setStopState(false,'Stop lab');resetBtn();loadCov();preview();loadLabs()}
 async function poll(id,since,gen){
   if(gen!==pollGen)return;
   let d;try{d=await fetchJson('api/build/log?job_id='+encodeURIComponent(id)+'&since='+since)}catch(e){if(gen===pollGen)timer=setTimeout(()=>poll(id,since,gen),1500);return}
   if(gen!==pollGen)return;
-  if(d.lines&&d.lines.length){$('#log').textContent+=('\n'+d.lines.join('\n'));$('#log').scrollTop=$('#log').scrollHeight;since=d.total}
+  if(d.lines&&d.lines.length){$('#log').textContent+=('\\n'+stamped(d.lines,d.stamps));$('#log').scrollTop=$('#log').scrollHeight;since=d.total}
   if(d.url){$('#urlbox').style.display='block';setStopState(true,'Stop lab');
     if(d.ready){$('#urlstate').textContent='Live:';setLinkState(d.url,true)}
     else if(d.probe_done){$('#urlstate').textContent='Live (could not verify):';setLinkState(d.url,true)}
     else{$('#urlstate').textContent='Warming up\u2026';setLinkState(d.url,false);$('#build').textContent='Warming up\u2026'}}
   if(d.status==='running'&&!d.url){const s=d.elapsed||0;$('#build').textContent='Building\u2026 ('+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+')'}
-  if(d.ready||d.probe_done||d.status!=='running'){resetBtn();if(d.status!=='running'&&!d.url){currentJob=null;setStopState(false,'Stop lab')}loadCov();preview();return}
+  if(d.status==='error'){logLine('BUILD FAILED (see the lines above)')}
+  if(d.ready||d.probe_done||d.status!=='running'){resetBtn();if(d.status!=='running'&&!d.url){currentJob=null;setStopState(false,'Stop lab')}loadCov();preview();loadLabs();return}
   timer=setTimeout(()=>poll(id,since,gen),1000);
 }
-async function build(){$('#build').disabled=true;$('#build').textContent='Building\u2026';const prevLog=$('#log').textContent;$('#log').textContent='Starting\u2026';const body={...sel(),dry_run:$('#dry').checked};try{const d=await fetchJson('api/build',{method:'POST',headers:postHeaders(),body:JSON.stringify(body)});pollGen++;clearTimeout(timer);timer=null;$('#urlbox').style.display='none';currentJob=d.job_id;setStopState(true,'Cancel build');poll(d.job_id,0,pollGen)}catch(e){$('#log').textContent=(prevLog&&currentJob?prevLog+'\n':'')+e.message;resetBtn()}}
+async function build(){$('#build').disabled=true;$('#build').textContent='Building\u2026';const prevLog=$('#log').textContent;$('#log').textContent=clock()+'  Starting\u2026';const body={...sel(),dry_run:$('#dry').checked,chassis:$('#fast').checked};try{const d=await fetchJson('api/build',{method:'POST',headers:postHeaders(),body:JSON.stringify(body)});pollGen++;clearTimeout(timer);timer=null;$('#urlbox').style.display='none';currentJob=d.job_id;setStopState(true,'Cancel build');poll(d.job_id,0,pollGen)}catch(e){$('#log').textContent=(prevLog&&currentJob?prevLog+'\\n':'')+e.message;resetBtn()}}
+async function resume(){try{const d=await fetchJson('api/build/current');if(!d.job_id||currentJob)return;currentJob=d.job_id;$('#build').disabled=true;$('#log').textContent=clock()+'  Reconnected to the current build';setStopState(true,'Cancel build');poll(d.job_id,0,++pollGen)}catch(e){}}
 $('#preview').onclick=preview;$('#build').onclick=build;$('#stop').onclick=stopLab;
-loadOpts().then(preview);loadCov();loadStatus();
+$('#labsrefresh').onclick=loadLabs;$('#stopall').onclick=stopAll;
+loadOpts().then(preview);loadCov();loadStatus();resume();loadLabs().then(scheduleLabs);
 </script></body></html>"""
 
 
@@ -670,6 +1122,34 @@ class Handler(BaseHTTPRequestHandler):
                 return False
         return True
 
+    def _read_json_body(self) -> dict | None:
+        """The request body as a JSON object, or None after sending the error response."""
+        raw_len = self.headers.get("Content-Length")
+        if raw_len is None:
+            length = 0
+        else:
+            try:
+                length = int(raw_len.strip())
+            except ValueError:
+                self._json({"error": "invalid Content-Length"}, 400)
+                return None
+        if length < 0:
+            self._json({"error": "invalid Content-Length"}, 400)
+            return None
+        if length > MAX_BODY_BYTES:
+            self._json({"error": "request body too large"}, 413)
+            return None
+        raw_body = self.rfile.read(length) if length else b"{}"
+        try:
+            opts = json.loads(raw_body)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            self._json({"error": "bad json"}, 400)
+            return None
+        if not isinstance(opts, dict):
+            self._json({"error": "json body must be an object"}, 400)
+            return None
+        return opts
+
     def do_GET(self):
         if not self._check_host():
             return
@@ -707,6 +1187,10 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(coverage_payload())
             elif u.path == "/api/plan":
                 self._json(plan_payload(q.get("industry"), q.get("class"), q.get("difficulty")))
+            elif u.path == "/api/labs":
+                self._json(list_labs())
+            elif u.path == "/api/build/current":
+                self._json(current_job_payload())
             elif u.path == "/api/build/log":
                 with JOBS_LOCK:
                     job = JOBS.get(q.get("job_id", ""))
@@ -739,29 +1223,25 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"error": "unknown job"}, 404)
             job.stop()
             return self._json({"stopped": True})
-        if u.path != "/api/build":
+        if u.path not in ("/api/build", "/api/labs/stop", "/api/labs/delete", "/api/labs/stop-all"):
             return self._json({"error": "not found"}, 404)
 
-        raw_len = self.headers.get("Content-Length")
-        if raw_len is None:
-            length = 0
-        else:
-            try:
-                length = int(raw_len.strip())
-            except ValueError:
-                return self._json({"error": "invalid Content-Length"}, 400)
-        if length < 0:
-            return self._json({"error": "invalid Content-Length"}, 400)
-        if length > MAX_BODY_BYTES:
-            return self._json({"error": "request body too large"}, 413)
+        opts = self._read_json_body()
+        if opts is None:
+            return
 
-        raw_body = self.rfile.read(length) if length else b"{}"
-        try:
-            opts = json.loads(raw_body)
-        except (json.JSONDecodeError, UnicodeDecodeError):
-            return self._json({"error": "bad json"}, 400)
-        if not isinstance(opts, dict):
-            return self._json({"error": "json body must be an object"}, 400)
+        if u.path.startswith("/api/labs/"):
+            try:
+                if u.path == "/api/labs/stop":
+                    return self._json(stop_lab(opts.get("name")))
+                if u.path == "/api/labs/delete":
+                    rf = opts.get("remove_files")
+                    if rf is not None and not isinstance(rf, bool):
+                        return self._json({"error": "remove_files must be a boolean"}, 400)
+                    return self._json(delete_lab(opts.get("name"), remove_files=True if rf is None else rf))
+                return self._json(stop_all_labs())
+            except LabError as exc:
+                return self._json({"error": str(exc)}, exc.code)
 
         for field in ("industry", "class", "difficulty", "protocol"):
             val = opts.get(field)

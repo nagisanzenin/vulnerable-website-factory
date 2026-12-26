@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="<%= brand.product %><% if (brand.tagline) { %> — <%= brand.tagline %><% } %>">
+  <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false}'>
+  <title><%= title %> · <%= brand.product %></title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/kit/app.css">
+  <link rel="stylesheet" href="/kit/themes/<%= brand.theme %>.css">
+  <% if (hasLabStyles) { %><link rel="stylesheet" href="/styles.css"><% } %>
+  <script src="/vendor/htmx.min.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand__mark" aria-hidden="true"><%= brand.mark %></span><%= brand.product %></a>
+    <nav class="topbar__nav" aria-label="Primary">
+      <% if (user) { %>
+        <% nav.forEach(function (item) { %><a href="<%= item.href %>"><%= item.label %></a><% }) %>
+        <span class="topbar__who"><%= user.company %></span>
+        <form action="/logout" method="post"><button class="btn btn--ghost" type="submit">Sign out</button></form>
+      <% } else { %>
+        <a href="/login">Sign in</a>
+        <% if (registration) { %><a class="btn btn--primary" href="/register">Get started</a><% } %>
+      <% } %>
+    </nav>
+  </header>
+  <main class="page" id="main">

@@ -230,6 +230,53 @@ The single-file bundle is for harnesses that cannot load sibling files. It is ge
 `SKILL.md`, all references, templates, role cards and schemas; edit the canonical files and
 regenerate.
 
+## `chassis.py`
+
+Build and inspect the pre-built base image (`vwf-chassis:<version>`) that chassis labs start
+`FROM` (`assets/chassis` + the design kit's CSS, themes and favicon):
+
+```bash
+python3 scripts/chassis.py ensure   # build only when missing or content hash changed
+python3 scripts/chassis.py build    # always rebuild
+python3 scripts/chassis.py status   # report whether the image is current, out of date, not built, or unreachable
+python3 scripts/chassis.py tag      # print the current image tag
+```
+
+Honors `FACTORY_DOCKER` (e.g. `"sudo docker"`). `start.sh`, `run-lab.sh`, and `verify_lab.py`
+invoke `ensure` automatically for chassis labs.
+
+## `new_lab.py`
+
+Generate a themed, seeded, runnable single-container lab on the chassis (`references/15-chassis-lab.md`)
+for any non-expert taxonomy cell (`easy`, `medium`, or `hard`):
+
+```bash
+python3 scripts/new_lab.py --class V04 --industry insurance --difficulty easy --out runs/insurance-v04-easy
+python3 scripts/new_lab.py --class V02 --industry banking --difficulty medium --product "O'Brien Bank" --out runs/banking-v02-medium
+```
+
+Leaves only the vulnerable slot variant (`src/slots/<slot>.vulnerable.js`), `exploit()` in
+`oracle/oracle.py`, `<FILL_...>` fields in `docs/lab-card.md`, and product design polish for the
+agent. Accepts `--product`, `--taxonomy`, and `--force` (which cleans stale slot files before
+regenerating). Refuses `expert` difficulty.
+
+## `verify_lab.py`
+
+One-command dynamic gate for a single-container lab: builds both `vulnerable` and `secure`
+variants (`--build-arg LAB_VARIANT=...`), starts each on a free `127.0.0.1` port with a fresh
+random `LAB_FLAG` passed via `--env-file`, runs `oracle/oracle.py` (`--expect vulnerable` and
+`--expect blocked`), verifies neither container's logs leak the flag (raw or encoded), tears
+everything down (including on `SIGTERM`), and writes a redacted summary to
+`artifacts/evidence/verify.json`:
+
+```bash
+python3 scripts/verify_lab.py runs/insurance-v04-easy
+python3 scripts/verify_lab.py runs/insurance-v04-easy --verbose-build --keep-images
+```
+
+Exit codes: `0` both passes passed, `1` oracle or log check failed, `2` usage or Docker/build
+infrastructure failure. Honors `FACTORY_DOCKER`.
+
 ## `run-lab.sh`
 
 Build and launch either a single-container lab (with a bare `Dockerfile`) or a Compose-based
@@ -242,8 +289,11 @@ scripts/run-lab.sh assets/enterprise-base \
   --slots "invite.accept=unbound_email,request.read=any_member"
 ```
 
-Mints a fresh `LAB_FLAG` per launch and passes it only at runtime. Use `--protocol http2` on
-networks that block UDP/7844.
+Mints a fresh `LAB_FLAG` per launch and passes it only at runtime. Automatically runs
+`scripts/chassis.py ensure` for chassis labs, retries free-port allocation when Docker refuses to
+publish a host port (unless `--port` is pinned), labels single containers `vwf.lab=<name>`, and
+records live metadata (without flags or secrets) in `.factory/labs/<name>.json` (override with
+`FACTORY_STATE_DIR`). Use `--protocol http2` on networks that block UDP/7844.
 
 ## `select_challenge.py`
 
@@ -260,22 +310,30 @@ filters.
 
 ## `build_challenge.py`
 
-End-to-end orchestrator that chains `select_challenge.py` → coding-agent CLI (`--agent-cmd`
-with `{prompt_file}`, `{workdir}`, `{slug}`) → `check_lab.py` verification →
-`coverage/registry.json` registration (`--register`) → `run-lab.sh` deployment (`--deploy`):
+End-to-end orchestrator that chains `select_challenge.py` → `new_lab.py` (chassis fast path for
+non-expert cells; `--no-chassis` builds from scratch) → coding-agent CLI (`--agent-cmd` with
+`{prompt_file}`, `{workdir}`, `{slug}`, `{lab_dir}`) → `check_lab.py` + `verify_lab.py`
+verification (with up to `--fix-rounds` retries, default `2`) → `coverage/registry.json`
+registration (`--register`) → `run-lab.sh` deployment (`--deploy`):
 
 ```bash
+scripts/build_challenge.py --workdir runs --dry-run
 scripts/build_challenge.py --workdir runs --industry education \
   --agent-cmd 'my-agent --file {prompt_file} --cwd {workdir}' --register --deploy
-scripts/build_challenge.py --verify-only runs/education-v05 \
+scripts/build_challenge.py --verify-only runs/education-v05-easy \
   --class V05 --industry education --difficulty easy --register --deploy
 ```
+
+Disables public tunnels for `local_only` classes (`V05`, `V07`, `V09`) unless
+`--allow-public-local-only` is passed, supports `--protocol` (`auto|quic|http2`), and streams
+Claude Code `stream-json` progress cleanly.
 
 ## `factory-build.sh`
 
 One-command shell wrapper around `build_challenge.py` that reads `FACTORY_AGENT_CMD` (or
-`.factory/agent.env`), picks the next least-covered cell, builds, verifies, registers, and
-deploys over a Cloudflare quick tunnel (`--dry-run` plans without invoking an agent).
+`.factory/agent.env`), picks the next least-covered cell, generates a chassis lab (pass
+`--no-chassis` to build from scratch), runs the agent, verifies, registers, and deploys over a
+Cloudflare quick tunnel (`--dry-run` plans without invoking an agent).
 
 ## `factory_setup.py`
 
@@ -287,5 +345,8 @@ Supports `--status`, `--print`, `--install`, and `--no-install`.
 ## `factory_web.py`
 
 Local web console ("the button") for previewing the coverage matrix, triggering builds via
-`factory-build.sh`, monitoring live tunnel readiness, and tearing down running labs. Binds to
+`factory-build.sh` (with **fast (chassis)** enabled by default), streaming timestamped Activity
+logs, monitoring live tunnel readiness, and managing deployed labs in the **Running labs** panel
+(**Stop**, **Delete**, and **Stop all**, backed by `.factory/labs/`). Enforces
+`FACTORY_BUILD_TIMEOUT_MIN` (default `30`, `0` disables) for stuck builds. Binds to
 `127.0.0.1:8099` by default; set `FACTORY_WEB_TOKEN` before binding to a non-loopback host.

@@ -27,6 +27,7 @@ SECTIONS = [
     ("references/12-app-design-craft.md", "App design craft and presentation quality"),
     ("references/13-standalone-lab.md", "Standalone single-container lab profile"),
     ("references/14-enterprise-profile.md", "Enterprise multi-tenant profile"),
+    ("references/15-chassis-lab.md", "Chassis labs (fast path)"),
 ]
 
 TEMPLATE_FILES = [

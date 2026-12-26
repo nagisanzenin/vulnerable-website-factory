@@ -36,11 +36,13 @@ python3 -m unittest tests.test_package              # package integrity (files, 
 ( cd assets/enterprise-base && npm ci && npm run typecheck && npm test )
 ```
 
-CI runs the Python suite, validates every bundled example manifest, and runs the enterprise-base
-typecheck + tests against a Postgres service. A PR must be green before review.
+CI runs the Python suite, validates every bundled example manifest, runs the `chassis` Docker
+job (build base image, generate a lab, finish and verify both variants), and runs the
+enterprise-base typecheck + tests against a Postgres service. A PR must be green before review.
 
 ## Adding a lab
 
-New labs should follow the standalone or enterprise profile (`references/13`, `references/14`),
-ship secure-first with a dual oracle, pass `scripts/check_lab.py`, and add a row to
-`coverage/registry.json` so the selector accounts for the new coverage.
+New labs should follow the standalone, enterprise, or chassis profile (`references/13`,
+`references/14`, `references/15`), ship secure-first with a dual oracle, pass
+`scripts/check_lab.py`, and add a row to `coverage/registry.json` so the selector accounts for
+the new coverage.

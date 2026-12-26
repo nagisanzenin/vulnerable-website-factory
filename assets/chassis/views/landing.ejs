@@ -1,0 +1,10 @@
+<%- include('partials/head', { title: brand.tagline || 'Welcome' }) %>
+<section class="hero">
+  <h1><%= brand.product %></h1>
+  <% if (brand.tagline) { %><p class="lead"><%= brand.tagline %></p><% } %>
+  <div class="cluster">
+    <% if (registration) { %><a class="btn btn--primary" href="/register">Create your workspace</a><% } %>
+    <a class="btn btn--secondary" href="/login">Sign in</a>
+  </div>
+</section>
+<%- include('partials/foot') %>

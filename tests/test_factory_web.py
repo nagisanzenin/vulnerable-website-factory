@@ -41,6 +41,8 @@ class PayloadTest(unittest.TestCase):
 
         p2 = fw.plan_payload(vuln_class="V01", difficulty="easy")
         self.assertFalse(p2["local_only"])
+        p3 = fw.plan_payload(vuln_class="V09", difficulty="easy")
+        self.assertTrue(p3["local_only"])
 
     def test_coverage_totals_and_counted_labs(self) -> None:
         c = fw.coverage_payload()
@@ -107,7 +109,19 @@ class JobSnapshotTest(unittest.TestCase):
         self.assertFalse(snap["ready"])
         self.assertFalse(snap["probe_done"])
         self.assertEqual(snap["lines"], [])
+        self.assertEqual(snap["stamps"], [])
         self.assertIn("elapsed", snap)
+
+    def test_activity_lines_carry_timestamps(self) -> None:
+        job = fw.Job(["true"])
+        before = time.time()
+        with job._lock:
+            job._append("selected: V01")
+        snap = job.snapshot(0)
+        self.assertEqual(snap["lines"], ["selected: V01"])
+        self.assertEqual(len(snap["stamps"]), 1)
+        self.assertGreaterEqual(snap["stamps"][0], before)
+        self.assertLessEqual(snap["stamps"][0], time.time())
         self.assertGreaterEqual(snap["elapsed"], 0)
 
     def test_nonzero_exit_marks_error_even_with_url(self) -> None:
@@ -258,6 +272,13 @@ class TeardownTest(unittest.TestCase):
         mock_run.assert_not_called()
         self.assertTrue(any("outside factory root" in line for line in job.lines))
 
+    def test_stop_before_deploy_logs_build_cancelled(self) -> None:
+        job = fw.Job(["true"])
+        job.stop()
+        self.assertEqual(job.status, "stopped")
+        self.assertIn("build cancelled", job.lines)
+        self.assertNotIn("lab stopped and torn down", job.lines)
+
     def test_stop_is_idempotent(self) -> None:
         job = fw.Job(["true"])
         job.status = "stopped"
@@ -313,6 +334,14 @@ class BuildCmdTest(unittest.TestCase):
         os.environ["FACTORY_AGENT_CMD"] = "my-agent"
         with self.assertRaises(ValueError):
             fw.build_cmd({"protocol": "tcp"})
+
+    def test_fast_path_is_default_and_can_be_turned_off(self) -> None:
+        os.environ["FACTORY_AGENT_CMD"] = "my-agent"
+        self.assertNotIn("--no-chassis", fw.build_cmd({"difficulty": "easy"}))
+        self.assertIn("--no-chassis", fw.build_cmd({"difficulty": "easy", "chassis": False}))
+        self.assertNotIn("--no-chassis", fw.build_cmd({"difficulty": "easy", "chassis": True, "dry_run": True}))
+        with self.assertRaises(ValueError):
+            fw.build_cmd({"difficulty": "easy", "chassis": "false", "dry_run": True})
 
     def test_no_deploy_and_no_register(self) -> None:
         os.environ["FACTORY_AGENT_CMD"] = "my-agent"
@@ -452,6 +481,10 @@ class HttpSecurityTest(unittest.TestCase):
 
         # Invalid protocol
         st, _, _ = self._request("POST", "/api/build", body=b'{"dry_run":true,"protocol":"icmp"}', headers=hdrs)
+        self.assertEqual(st, 400)
+
+        # Non-boolean chassis
+        st, _, _ = self._request("POST", "/api/build", body=b'{"dry_run":true,"chassis":"false"}', headers=hdrs)
         self.assertEqual(st, 400)
 
         # Oversized body -> 413

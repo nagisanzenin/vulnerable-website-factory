@@ -1,0 +1,35 @@
+<%- include('partials/head', { title: '{{plural_title}}' }) %>
+<div class="page__header">
+  <div><h1>{{plural_title}}</h1><p class="text-muted">{{total_label}}: <strong><%= total %></strong></p></div>
+</div>
+<div class="split">
+  <section class="card" aria-labelledby="list-title">
+    <h2 id="list-title" class="card__title">Your {{plural}}</h2>
+    <% if (rows.length === 0) { %>
+      <div class="empty-state"><h3>No {{plural}} yet</h3><p>Create your first {{noun}} with the form on this page.</p></div>
+    <% } else { %>
+      <ul class="row-list">
+        <% rows.forEach(function (r) { %>
+          <li>
+            <a class="row-link" href="/{{route}}/<%= r.id %>" hx-get="/{{route}}/<%= r.id %>" hx-target="#detail" hx-push-url="false">
+              <span>#<%= r.id %> · <%= r.title %></span>
+              <span class="badge"><%= r.status %></span>
+              <span class="numeric"><%= money(r.amount_cents) %></span>
+            </a>
+          </li>
+        <% }) %>
+      </ul>
+    <% } %>
+    <div id="detail" class="detail" aria-live="polite"></div>
+  </section>
+  <section class="card" aria-labelledby="new-title">
+    <h2 id="new-title" class="card__title">New {{noun}}</h2>
+    <form class="stack" action="/{{route}}" method="post">
+      <div class="field"><label for="title">{{title_label}}</label><input class="input" id="title" name="title" required maxlength="80"></div>
+      <div class="field"><label for="amount">{{amount_label}} (USD)</label><input class="input" id="amount" name="amount" inputmode="decimal" required></div>
+      <div class="field"><label for="notes">Notes <span class="text-muted">(optional)</span></label><textarea class="input" id="notes" name="notes" rows="3" maxlength="280"></textarea></div>
+      <button class="btn btn--primary" type="submit">Create {{noun}}</button>
+    </form>
+  </section>
+</div>
+<%- include('partials/foot') %>

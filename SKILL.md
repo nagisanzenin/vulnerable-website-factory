@@ -76,6 +76,7 @@ and stop conditions. Then load the files relevant to the current stage:
 | `12-app-design-craft.md` | Making the app look and behave like a real, professional product: design system, layout, realistic content, states, accessibility, and the `presentation_quality` gate |
 | `13-standalone-lab.md` | Building one runnable single-container lab: lab card, container contract, runtime flag, self-register and bootstrapped victim, shared-instance safety, tightness probes, laptop/VM exposure |
 | `14-enterprise-profile.md` | Building an enterprise-grade target on `assets/enterprise-base/` (multi-tenant React + TypeScript API + Postgres): slot catalogue, adding variants, flag placement, build-time slot pruning, CSP and rate-limit constraints |
+| `15-chassis-lab.md` | Fast path for single-container labs: the pre-built chassis image, `new_lab.py` generator, app/slot contract, design bar and the `check_lab.py` + `verify_lab.py` gate |
 
 ## Artifact and state model
 

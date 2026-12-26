@@ -3,9 +3,10 @@
 #
 # This is the "one button" of the factory. With no arguments it:
 #   1. picks the least-covered coverage cell (class x industry x difficulty) deterministically,
-#   2. generates the build prompt for it,
-#   3. runs your configured headless coding agent to build the lab from that prompt,
-#   4. verifies it with check_lab.py (or compose/artifact checks),
+#   2. generates a runnable chassis lab (everything but the vulnerability) and a short prompt,
+#      unless the pick is an expert chain (those still use the enterprise base),
+#   3. runs your configured headless coding agent to finish the lab from that prompt,
+#   4. verifies it with check_lab.py + verify_lab.py (or compose/artifact checks),
 #   5. appends the registry row, and
 #   6. stands it up on a Cloudflare quick tunnel and prints the public URL.
 #
@@ -28,6 +29,7 @@
 #   --allow-public-local-only Allow opening a public tunnel even for local_only classes (SSRF/CMDi/Upload)
 #   --no-deploy               Build + verify + register, but do not open a tunnel
 #   --no-register             Do not append the registry row
+#   --no-chassis              Build single-container labs from scratch instead of on the chassis
 #   --dry-run                 Plan only: pick the cell and write the prompt, then stop (no agent, no build)
 #   -h, --help                Show this help
 #
@@ -41,7 +43,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PY="${PYTHON:-python3}"
 die() { printf 'error: %b\n' "$*" >&2; exit 1; }
-usage() { sed -n '2,38p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() { sed -n '2,40p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
 WORKDIR="$HERE/../runs"
 PROTOCOL="auto"
@@ -49,6 +51,7 @@ DRY_RUN=0
 DO_DEPLOY=1
 DO_REGISTER=1
 ALLOW_PUBLIC_LOCAL_ONLY=0
+NO_CHASSIS=0
 PASS=()  # selection filters forwarded to the orchestrator
 
 while [ $# -gt 0 ]; do
@@ -61,6 +64,7 @@ while [ $# -gt 0 ]; do
     --allow-public-local-only) ALLOW_PUBLIC_LOCAL_ONLY=1; shift ;;
     --no-deploy) DO_DEPLOY=0; shift ;;
     --no-register) DO_REGISTER=0; shift ;;
+    --no-chassis) NO_CHASSIS=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
     -h|--help) usage 0 ;;
     *) die "unknown option: $1 (try --help)" ;;
@@ -68,6 +72,7 @@ while [ $# -gt 0 ]; do
 done
 
 ARGS=(--workdir "$WORKDIR" "${PASS[@]+"${PASS[@]}"}")
+[ "$NO_CHASSIS" -eq 1 ] && ARGS+=(--no-chassis)
 
 # Plan-only: no agent needed. Shows the chosen cell and writes the prompt.
 if [ "$DRY_RUN" -eq 1 ]; then
