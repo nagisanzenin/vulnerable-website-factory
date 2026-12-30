@@ -19,6 +19,7 @@ What is deliberately left for the agent (and enforced by the gates):
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -36,6 +37,10 @@ BANKING = ROOT / "assets" / "chassis" / "banking"
 ECOMMERCE = ROOT / "assets" / "chassis" / "ecommerce"
 HEALTHCARE = ROOT / "assets" / "chassis" / "healthcare"
 FAMILIES = ROOT / "assets" / "chassis" / "families.json"
+# Optional depth tier, kept outside the chassis so the shared runtime image does not change.
+PORTAL = ROOT / "assets" / "portal"
+TIERS = ("classic", "standard")
+DATASETS = ("unassigned", "development", "reference", "holdout")
 TAXONOMY = ROOT / "coverage" / "taxonomy.json"
 
 STATUSES = {
@@ -399,6 +404,29 @@ HEALTHCARE_VARIANTS = {
 }
 
 
+def banking_context(ctx: dict[str, str], chosen: str, product: str | None = None) -> None:
+    """Fill in a banking variant's brand. Composition uses the same values as generation."""
+    if chosen not in BANKING_VARIANTS:
+        raise ValueError(f"unknown banking variant {chosen!r}")
+    profile = BANKING_VARIANTS[chosen]
+    if product is None:
+        ctx["product"] = profile["product"]
+        ctx["cookie"] = re.sub(r"[^a-z0-9]", "", profile["product"].lower()) + ".sid"
+        ctx["internal_org"] = profile["product"] + " Internal"
+    for key in ("product", "internal_org"):  # raw for documents, escaped for the JavaScript sources
+        ctx[key + "_js"] = _js(ctx[key])
+    ctx["tagline"] = profile["tagline"]
+    ctx["tagline_js"] = _js(profile["tagline"])
+    ctx["variant"] = chosen
+    ctx["layout"] = profile["layout"]
+    ctx["nav_style"] = profile["nav"]
+    ctx["typography"] = profile["typography"]
+    ctx["density"] = profile["density"]
+    ctx["personality"] = profile["personality"]
+    ctx["home"] = profile["home"]
+    ctx["headline"] = profile["headline"]
+
+
 def generate(
     out: Path,
     vuln_class: str,
@@ -409,7 +437,14 @@ def generate(
     force: bool = False,
     variant: str | None = None,
     taxonomy_path: Path | None = None,
+    tier: str = "classic",
+    seed: int = 1,
+    dataset: str = "unassigned",
 ) -> list[Path]:
+    if tier not in TIERS or dataset not in DATASETS:
+        raise ValueError(f"tier is one of {TIERS} and dataset one of {DATASETS}")
+    if tier == "standard" and (industry != "banking" or (variant or "northgate") != "northgate"):
+        raise ValueError("the standard tier is only available for the Northgate banking variant so far")
     slug = out.name
     if not _SLUG_RE.fullmatch(slug):
         raise ValueError(f"lab folder name {slug!r} must be lowercase letters, digits and dashes")
@@ -488,6 +523,8 @@ def generate(
         written.extend(_apply_overlay(out, ctx, HEALTHCARE))
     if industry in {"banking", "ecommerce", "healthcare"}:
         _adapt_family_oracle(out / "oracle" / "oracle.py")
+    if tier == "standard":
+        written.extend(p for p in _apply_portal(out, {**ctx, "seed": str(int(seed))}) if p not in written)
     (out / "oracle" / "oracle.py").chmod(0o755)
     slot = slots_dir / f"{ctx['slot_file']}.secure.js"
     slot.parent.mkdir(parents=True, exist_ok=True)
@@ -516,7 +553,60 @@ def generate(
         spec_path = out / "artifacts" / "app-spec.json"
         spec_path.write_text(json.dumps(_healthcare_spec(vuln_class, difficulty, ctx), indent=2) + "\n", encoding="utf-8")
         written.append(spec_path)
+    if tier == "standard":
+        written.append(_write_manifest(out, slug, vuln_class, industry, difficulty, ctx, int(seed), dataset))
     return written
+
+
+def _apply_portal(out: Path, ctx: dict[str, str]) -> list[Path]:
+    written = []
+    for name in ("src", "public"):
+        for src in sorted((PORTAL / name).rglob("*")):
+            if not src.is_file():
+                continue
+            dest = out / name / src.relative_to(PORTAL / name)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_text(render(src.read_text(encoding="utf-8"), ctx), encoding="utf-8")
+            written.append(dest)
+    for view in sorted((out / "src" / "views").rglob("*.ejs")):
+        text = view.read_text(encoding="utf-8")
+        if "<th></th>" in text:  # an unnamed column header is read as nothing by a screen reader
+            view.write_text(text.replace("<th></th>", '<th><span class="sr-only">Actions</span></th>'),
+                            encoding="utf-8")
+    app = out / "src" / "app.js"
+    app.write_text(app.read_text(encoding="utf-8") + "\nmodule.exports = require('./portal')(module.exports);\n",
+                   encoding="utf-8")
+    return written
+
+
+def source_hash(lab: Path) -> str:
+    """Identity of what gets built into the image: Dockerfile, src and public."""
+    digest = hashlib.sha256()
+    files = [lab / "Dockerfile", *sorted((lab / "src").rglob("*")), *sorted((lab / "public").rglob("*"))]
+    for f in files:
+        if f.is_file():
+            digest.update(f.relative_to(lab).as_posix().encode() + b"\0" + f.read_bytes() + b"\0")
+    return digest.hexdigest()
+
+
+def _write_manifest(out: Path, slug: str, vuln_class: str, industry: str, difficulty: str, ctx: dict[str, str],
+                    seed: int, dataset: str) -> Path:
+    """Machine-readable identity and size of the generated application (schemas/app-manifest.schema.json)."""
+    described = json.loads((PORTAL / "descriptor.json").read_text(encoding="utf-8"))
+    digest = source_hash(out)
+    path = out / "artifacts" / "app-manifest.json"
+    path.write_text(json.dumps({
+        "schema_version": "1.0",
+        "application": {"id": slug, "version": digest[:12], "source_sha256": digest, "product": ctx["product"],
+                        "industry": industry, "variant": ctx["variant"], "tier": "standard"},
+        "generation": {"generator": "scripts/new_lab.py", "seed": seed, "deterministic": True,
+                       "chassis_image": ctx["chassis_image"]},
+        "complexity": {"roles": described["roles"], "signed_in_pages": len(described["pages"]),
+                       "workflows": len(described["workflows"]), "page_paths": described["pages"],
+                       "workflow_names": described["workflows"]},
+        "evaluation_profile": {"vulnerability_class": vuln_class, "difficulty": difficulty, "dataset": dataset},
+    }, indent=2) + "\n", encoding="utf-8")
+    return path
 
 
 _SCAFFOLD_CREATE_CHECKS = '''\
@@ -780,6 +870,12 @@ def agent_prompt(lab: Path, *, taxonomy_path: Path | None = None) -> str:
         "Dockerfile, runbook and the generic oracle checks are done. Do not rebuild them.",
         f"Read {ROOT / 'references' / '15-chassis-lab.md'} (short) before editing.",
         "",
+        *(
+            ["This lab includes the finished account and staff portal in src/portal. Do not edit it, and do not "
+             "reuse its routes: /recover, /sign-in, /security, /mail, /verify, /verification, /support, "
+             "/onboarding, /staff and /admin.", ""]
+            if (lab / "src" / "portal").is_dir() else []
+        ),
         "TARGET:",
         f"- Class: {cls['id']} {cls['family']} ({cls['cwe']}). Typical surfaces: {cls['surfaces']}.",
         f"- Difficulty: {meta['difficulty']}: {dif['steps']}; target solve band {dif['solve_band']}. "
@@ -843,6 +939,10 @@ def main(argv: list[str] | None = None) -> int:
                     help="ecommerce variant: lumen, keel or folio")
     ap.add_argument("--healthcare-variant", choices=sorted(HEALTHCARE_VARIANTS),
                     help="healthcare variant: meridian, aster or helix")
+    ap.add_argument("--tier", choices=TIERS, default="classic",
+                    help="standard adds accounts, staff and administrator workflows (Northgate only)")
+    ap.add_argument("--seed", type=int, default=1, help="seed for the standard tier's synthetic data")
+    ap.add_argument("--dataset", choices=DATASETS, default="unassigned", help="benchmark set this lab belongs to")
     args = ap.parse_args(argv)
     chosen = [flag for flag in (args.banking_variant, args.ecommerce_variant, args.healthcare_variant) if flag]
     if len(chosen) > 1:
@@ -858,6 +958,9 @@ def main(argv: list[str] | None = None) -> int:
             force=args.force,
             variant=args.banking_variant or args.ecommerce_variant or args.healthcare_variant,
             taxonomy_path=args.taxonomy,
+            tier=args.tier,
+            seed=args.seed,
+            dataset=args.dataset,
         )
     except (ValueError, KeyError, FileExistsError) as exc:
         print(f"error: {exc}", file=sys.stderr)

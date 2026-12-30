@@ -1,0 +1,13 @@
+<%- include('partials/head', { title: 'Audit log' }) %>
+<%- include('components/header', { heading: 'Audit log', lead: 'Security and operations actions. Entries cannot be changed or removed.' }) %>
+<%- include('components/search', { list, label: 'Actor, action or target' }) %>
+<% if (!list.rows.length) { %>
+  <%- include('components/empty', { text: 'No entries match.' }) %>
+<% } else { %>
+  <table class="bank-table">
+    <thead><tr><%- include('components/sort', { list, key: 'when', label: 'When' }) %><%- include('components/sort', { list, key: 'actor', label: 'Actor' }) %><th scope="col">Role</th><%- include('components/sort', { list, key: 'action', label: 'Action' }) %><th scope="col">Target</th></tr></thead>
+    <tbody><% list.rows.forEach(function (row) { %><tr><td><time><%= row.at %></time></td><td><%= row.actor %></td><td><%= row.role %></td><td><%= row.action %></td><td><%= row.target %></td></tr><% }) %></tbody>
+  </table>
+  <%- include('components/pager', { list }) %>
+<% } %>
+<%- include('partials/foot') %>

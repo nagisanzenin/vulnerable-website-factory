@@ -1,0 +1,22 @@
+{
+ "name": "block",
+ "adapter": "northgate@1",
+ "mode": "block",
+ "modules": [
+  {
+   "id": "detect.pattern",
+   "version": "1.0.0"
+  },
+  {
+   "id": "detect.signin",
+   "version": "1.0.0"
+  },
+  {
+   "id": "guard.ratelimit",
+   "version": "1.0.0"
+  }
+ ],
+ "signals": {
+  "G1": "throttle"
+ }
+}

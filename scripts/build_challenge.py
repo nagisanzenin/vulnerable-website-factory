@@ -48,6 +48,7 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import shlex
 import shutil
 import subprocess
@@ -468,6 +469,98 @@ def run_fidelity(lab_dir: Path) -> tuple[bool, str]:
         subprocess.run([*docker, "rmi", "-f", image], capture_output=True)
 
 
+FIXTURE_MARKER = "artifacts/TEST_FIXTURE"
+STAGE_SECONDS: dict[str, float] = {}  # filled by verify(), recorded in timing.json
+
+
+def standard_tier(lab_dir: Path) -> bool:
+    return (lab_dir / "src" / "portal").is_dir()
+
+
+def run_portal(lab_dir: Path, *, variant: str = "vulnerable", baseline: Path | None = None) -> tuple[bool, str]:
+    """Start one build and run check_portal.py with browser checks. Missing tools fail closed."""
+    python = fidelity_python()
+    if subprocess.run([python, "-c", "import playwright"], capture_output=True).returncode != 0:
+        return False, "ERROR  playwright is required for portal verification"
+    if not (ROOT / "tests" / "ui" / "node_modules" / "axe-core").is_dir():
+        return False, "ERROR  axe-core is required for portal verification: npm ci --prefix tests/ui"
+    docker = verify_lab._docker()
+    slug = re.sub(r"[^a-z0-9]+", "-", lab_dir.name.lower()).strip("-")[:48].rstrip("-") or "lab"
+    run_id = secrets.token_hex(4)  # two runs of one lab must not remove each other's containers
+    image, name = f"vwf-portal-{slug}-{run_id}:{variant}", f"vwf-portal-{slug}-{run_id}"
+    flag, password = "FLAG{" + secrets.token_urlsafe(24) + "}", secrets.token_urlsafe(18)
+    totp_key = "".join(secrets.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567") for _ in range(32))
+    out_dir = lab_dir / "artifacts" / "evidence" / "portal" / variant
+    try:
+        built = subprocess.run([*docker, "build", "-q", "--build-arg", f"LAB_VARIANT={variant}", "-t", image,
+                                str(lab_dir)], capture_output=True, text=True, timeout=600)
+        if built.returncode != 0:
+            return False, "ERROR  portal image build failed\n" + (built.stderr or built.stdout or "")[-2000:]
+        with tempfile.TemporaryDirectory() as tmp:
+            flag_file, password_file = Path(tmp) / "run.flag", Path(tmp) / "staff"
+            staff_lines = f"LAB_STAFF_PASSWORD={password}\nLAB_STAFF_TOTP_SECRET={totp_key}"
+            for path, line in ((flag_file, f"LAB_FLAG={flag}"), (password_file, staff_lines)):
+                path.touch(mode=0o600)
+                path.write_text(line + "\n", encoding="utf-8")
+            started = None
+            for _attempt in range(5):
+                port = verify_lab._free_port()
+                subprocess.run([*docker, "rm", "-f", "--", name], capture_output=True, timeout=60)
+                started = subprocess.run(
+                    [*docker, "run", "-d", "--name", name, "-p", f"127.0.0.1:{port}:3000",
+                     "--env-file", str(flag_file), "--env-file", str(password_file), image],
+                    capture_output=True, text=True, timeout=60)
+                if started.returncode == 0 or not verify_lab.port_publish_failed(started.stderr or ""):
+                    break
+            if started is None or started.returncode != 0 or not verify_lab._wait_healthy(port, docker, name):
+                return False, "ERROR  portal container did not become healthy"
+            command = [python, str(SCRIPTS / "check_portal.py"), f"http://127.0.0.1:{port}", str(out_dir),
+                       "--flag-file", str(flag_file), "--staff-file", str(password_file), "--ui"]
+            if baseline:
+                command += ["--baseline", str(baseline)]
+            checked = subprocess.run(command, capture_output=True, text=True, timeout=900)
+            logs = subprocess.run([*docker, "logs", name], capture_output=True, text=True, timeout=60)
+        text = verify_lab._redact_flag(checked.stdout + checked.stderr, flag)
+        text = text.replace(password, "[redacted]").replace(totp_key, "[redacted]")
+        seen = logs.stdout + logs.stderr
+        if logs.returncode != 0 or verify_lab._contains_flag(seen, flag) or password in seen or totp_key in seen:
+            return False, "ERROR  portal container logs could not be read or hold a secret"
+        if checked.returncode != 0:
+            return False, "ERROR  portal verification failed\n" + text[-4000:]
+        report = json.loads((out_dir / "portal.json").read_text(encoding="utf-8"))
+        return True, f"OK     portal verification: {report['checks']} checks"
+    except (OSError, subprocess.SubprocessError) as exc:
+        return False, f"ERROR  portal verification could not run: {type(exc).__name__}"
+    finally:
+        for cleanup in (["rm", "-f", "--", name], ["rmi", "-f", image]):
+            try:
+                subprocess.run([*docker, *cleanup], capture_output=True, timeout=60)
+            except (OSError, subprocess.SubprocessError):
+                pass
+
+
+def _timed(stage: str, call):
+    started = time.monotonic()
+    try:
+        return call()
+    finally:
+        STAGE_SECONDS[stage] = round(time.monotonic() - started, 1)
+
+
+def verify(lab_dir: Path, *, require_chassis: bool = False) -> tuple[bool, str]:
+    STAGE_SECONDS.clear()
+    ok, out = _verify_gates(lab_dir, require_chassis=require_chassis)
+    if ok and standard_tier(lab_dir):
+        for variant in ("vulnerable", "secure"):  # evidence is kept for both builds
+            ok, portal_out = _timed(f"portal_{variant}", lambda v=variant: run_portal(lab_dir, variant=v))
+            out += "\n" + portal_out.replace("portal verification", f"portal verification ({variant})")
+            if not ok:
+                break
+    if (lab_dir / FIXTURE_MARKER).is_file():
+        out += "\nNOTE   test fixture: this result checks the gates, not a supported challenge"
+    return ok, out
+
+
 def _expected_chassis(lab_dir: Path) -> bool:
     meta_path = lab_dir / "artifacts" / "lab.json"
     if not meta_path.is_file():
@@ -486,7 +579,7 @@ def _is_infra_verify_error(out: str) -> bool:
     return any(marker in low for marker in _INFRA_VERIFY_MARKERS) or not docker_available()
 
 
-def verify(lab_dir: Path, *, require_chassis: bool = False) -> tuple[bool, str]:
+def _verify_gates(lab_dir: Path, *, require_chassis: bool = False) -> tuple[bool, str]:
     if _has_compose(lab_dir):
         errors: list[str] = []
         notes: list[str] = []
@@ -517,13 +610,13 @@ def verify(lab_dir: Path, *, require_chassis: bool = False) -> tuple[bool, str]:
         summary = f"{'PASS' if not errors else 'FAIL'}: {len(errors)} error(s) (compose lab)"
         return len(errors) == 0, "\n".join([*notes, *errors, summary])
 
-    proc = subprocess.run(
+    proc = _timed("static", lambda: subprocess.run(
         [sys.executable, str(SCRIPTS / "check_lab.py"), str(lab_dir)],
         capture_output=True,
         text=True,
         encoding="utf-8",
         errors="replace",
-    )
+    ))
     static_out = proc.stdout + proc.stderr
     chassis_required = require_chassis or _expected_chassis(lab_dir)
     if proc.returncode != 0:
@@ -532,20 +625,20 @@ def verify(lab_dir: Path, *, require_chassis: bool = False) -> tuple[bool, str]:
         if chassis_required:
             return False, static_out + "\nFAIL  Dockerfile was edited to drop the chassis base image\n"
         return True, static_out
-    dyn = subprocess.run(
+    dyn = _timed("oracle_including_builds", lambda: subprocess.run(
         [sys.executable, str(SCRIPTS / "verify_lab.py"), str(lab_dir)],
         capture_output=True,
         text=True,
         encoding="utf-8",
         errors="replace",
-    )
+    ))
     dyn_out = dyn.stdout + dyn.stderr
     if dyn.returncode == 2 and _INFRA_ERROR_PREFIX not in dyn_out:
         dyn_out = dyn_out + f"\n{_INFRA_ERROR_PREFIX}verify_lab.py exited 2\n"
     combined = static_out + dyn_out
     if dyn.returncode != 0 or not fidelity_lab(lab_dir):
         return dyn.returncode == 0, combined
-    fidelity_ok, fidelity_out = run_fidelity(lab_dir)
+    fidelity_ok, fidelity_out = _timed("fidelity", lambda: run_fidelity(lab_dir))
     return fidelity_ok, combined + "\n" + fidelity_out
 
 
@@ -601,6 +694,31 @@ def fix_prompt(prompt: str, gate_output: str, attempt: int) -> str:
     )
 
 
+AGENT_RUNS: list[dict] = []  # model and usage of each agent run, from stream-json result events
+
+
+def note_agent_result(line: str) -> None:
+    try:
+        event = json.loads(line)
+    except ValueError:
+        return
+    if isinstance(event, dict) and event.get("type") == "result":
+        usage = event.get("modelUsage") or {}
+        AGENT_RUNS.append({"models": sorted(usage), "usage": usage, "turns": event.get("num_turns"),
+                           "cost_usd": event.get("total_cost_usd"), "outcome": event.get("subtype")})
+
+
+def stamp_manifest(lab_dir: Path) -> None:
+    """Record the source that was actually verified, and the agent runs that produced it."""
+    path = lab_dir / "artifacts" / "app-manifest.json"
+    if not path.is_file():
+        return
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    digest = new_lab.source_hash(lab_dir)
+    scaffold = manifest.get("build", {}).get("scaffold_sha256") or manifest["application"]["source_sha256"]
+    manifest["application"].update(version=digest[:12], source_sha256=digest)
+    manifest["build"] = {"scaffold_sha256": scaffold, "agent_runs": AGENT_RUNS}
+    _atomic_write_json(path, manifest)
 def _is_error_result_line(line: str) -> bool:
     if not line.startswith("{"):
         return False
@@ -630,6 +748,7 @@ def run_agent(rendered: str, workdir: Path, env: dict) -> int:
     saw_error_result = False
     try:
         for line in proc.stdout:
+            note_agent_result(line)
             stripped = line.rstrip("\n")
             if _is_error_result_line(stripped):
                 saw_error_result = True
@@ -845,6 +964,8 @@ def main(argv: list[str] | None = None) -> int:
         default="standard",
         help="standard keeps the current generator; variant and composed must be selected explicitly; custom is an alias for composed",
     )
+    ap.add_argument("--tier", choices=new_lab.TIERS, default="classic",
+                    help="standard adds accounts and staff workflows (Northgate banking only)")
     ap.add_argument("--variant", help="reference application variant for --mode variant")
     ap.add_argument("--requirement", help="business requirement for --mode composed")
     ap.add_argument("--requirement-file", type=Path, help="business requirement file for --mode composed")
@@ -898,6 +1019,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"verify: {'PASS' if ok else 'FAIL'} ({lab_dir})")
         if not ok:
             return 2 if _is_infra_verify_error(out) else 1
+        if args.register and (lab_dir / FIXTURE_MARKER).is_file():
+            print("error: a test fixture cannot be registered as a challenge", file=sys.stderr)
+            return 2
         if reason:
             return _report_unverified(lab_dir, reason)
         if args.register:
@@ -1042,6 +1166,7 @@ def main(argv: list[str] | None = None) -> int:
             selection["difficulty"],
             variant=variant,
             taxonomy_path=args.taxonomy,
+            tier=args.tier, seed=int(args.seed) if str(args.seed).isdigit() else 1,
         )
         prompt = new_lab.agent_prompt(target_lab_dir, taxonomy_path=args.taxonomy)
         timing["generate_seconds"] = round(time.monotonic() - generated_at, 3)
@@ -1106,11 +1231,14 @@ def main(argv: list[str] | None = None) -> int:
         # Stage 5: verify (the gate).
         lab_dir = _find_lab_dir(args.workdir, slug)
         gate_started = time.monotonic()
+        stamp_manifest(lab_dir)
         ok, out = verify(lab_dir)
         if ok and use_chassis and not verify_lab.uses_chassis(lab_dir):
             ok = False
             out = out + "\nFAIL  Dockerfile was edited to drop the chassis base image\n"
         verify_seconds = round(time.monotonic() - gate_started, 3)
+        timing["stage_seconds"] = dict(STAGE_SECONDS)
+        timing["agent_runs"] = list(AGENT_RUNS)
         timing["verify_seconds"] = round(float(timing["verify_seconds"]) + verify_seconds, 3)
         timing["attempts"].append({
             "attempt": attempt + 1,

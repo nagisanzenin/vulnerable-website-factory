@@ -1,0 +1,8 @@
+<ol class="thread">
+  <% thread.forEach(function (message) { %>
+    <li class="thread__item<%= message.staff ? ' thread__item--staff' : '' %>">
+      <p class="thread__meta"><strong><%= message.author %></strong> <span><%= message.staff ? brand.product : 'Customer' %></span> <time><%= message.at %></time></p>
+      <p><%= message.body %></p>
+    </li>
+  <% }) %>
+</ol>

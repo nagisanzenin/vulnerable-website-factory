@@ -1,0 +1,38 @@
+<%- include('partials/head', { title: customer.name }) %>
+<%- include('components/header', { heading: customer.name, lead: 'Accounts, payments and cases for this workspace.' }) %>
+<% if (frozen) { %><p class="alert alert--warning" role="status">Payments frozen <time><%= frozen.at %></time>: <%= frozen.reason %></p><% } %>
+<section class="panel" aria-labelledby="acc-title">
+  <h2 id="acc-title">Accounts</h2>
+  <table class="bank-table"><thead><tr><th scope="col">Account</th><th scope="col">Type</th><th scope="col" class="numeric">Balance</th></tr></thead>
+    <tbody><% accounts.forEach(function (a) { %><tr><td><%= a.name %></td><td><%= a.kind %></td><td class="numeric"><%= money(a.balance_cents) %></td></tr><% }) %></tbody></table>
+</section>
+<section class="panel" aria-labelledby="tr-title">
+  <h2 id="tr-title">Recent transfers</h2>
+  <% if (!transfers.length) { %><%- include('components/empty', { text: 'No transfers yet.' }) %><% } else { %>
+  <table class="bank-table"><thead><tr><th scope="col">When</th><th scope="col">Payee</th><th scope="col">Status</th><th scope="col" class="numeric">Amount</th></tr></thead>
+    <tbody><% transfers.forEach(function (t) { %><tr><td><time><%= t.created_at %></time></td><td><%= t.payee %></td><td><%- include('components/badge', { value: t.status }) %></td><td class="numeric"><%= money(t.amount_cents) %></td></tr><% }) %></tbody></table>
+  <% } %>
+</section>
+<section class="panel" aria-labelledby="case-title">
+  <h2 id="case-title">Support cases</h2>
+  <% if (!cases.length) { %><%- include('components/empty', { text: 'No cases.' }) %><% } else { %>
+  <ul class="timeline"><% cases.forEach(function (c) { %><li><a href="/staff/support/<%= c.id %>"><%= c.subject %></a> <%- include('components/badge', { value: c.status }) %></li><% }) %></ul>
+  <% } %>
+</section>
+<% if (locals.portal.can('customers.freeze')) { %>
+<section class="panel panel--narrow" aria-labelledby="freeze-title">
+  <h2 id="freeze-title">Payment freeze</h2>
+  <% if (frozen) { %>
+    <form method="post" action="/staff/customers/<%= customer.id %>/release"><%- include('components/csrf') %><button class="btn btn--primary" type="submit">Release payments</button></form>
+  <% } else { %>
+    <details class="confirm"><summary>Freeze payments…</summary>
+      <form class="stack" method="post" action="/staff/customers/<%= customer.id %>/freeze">
+        <%- include('components/csrf') %>
+        <div class="field"><label for="reason">Reason shown to the customer</label><input class="input" id="reason" name="reason" maxlength="120" required></div>
+        <button class="btn btn--primary" type="submit">Freeze payments</button>
+      </form>
+    </details>
+  <% } %>
+</section>
+<% } %>
+<%- include('partials/foot') %>

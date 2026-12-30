@@ -24,6 +24,7 @@ SCRIPTS = ROOT / "scripts"
 if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
 
+import access_spec  # noqa: E402
 import build_challenge  # noqa: E402
 import compose_app  # noqa: E402
 import factory_setup  # noqa: E402
@@ -42,10 +43,15 @@ COMPOSABLE = set(compose_app.MODULE_ROUTES) | {"listing", "chart", "pricing"}
 THEME_PALETTES = {
     "civic": {"page": "#f4f1ea", "ink": "#1c2421", "bar": "#1f3d38", "accent": "#1f4d45", "mark": "#c4a574"},
     "commerce": {"page": "#f7f4ef", "ink": "#1d2430", "bar": "#243044", "accent": "#9a4a24", "mark": "#e0b15a"},
-    "finance": {"page": "#eef2f4", "ink": "#17202a", "bar": "#1b3144", "accent": "#b36b1e", "mark": "#d7a15a"},
+    "finance": {"page": "#eef2f4", "ink": "#17202a", "bar": "#1b3144", "accent": "#a25f19", "mark": "#d7a15a"},
     "health": {"page": "#f3f7f6", "ink": "#1c2b28", "bar": "#1f4f4a", "accent": "#2f6f68", "mark": "#d5e4df"},
     "saas": {"page": "#f7f5f2", "ink": "#2a2724", "bar": "#ffffff", "accent": "#3d342c", "mark": "#efe8df"},
 }
+BANKING_WITH_ACCESS = (
+    "Banking composes only as one application: auth, listing, chart, settings, activity, notifications, reports, "
+    "accounts, payees, transfers and statements, with home /overview, theme finance, an empty dataset, no workflow, "
+    "roles, and one large-transfer approval."
+)
 LIMITATIONS = (
     "Membership billing, subscription renewal and card payments are not composed modules.",
     "Bank transfers, payees and statements are not served by the composed runtime.",
@@ -56,7 +62,7 @@ LIMITATIONS = (
 )
 
 
-def planner_context(registry: dict) -> dict:
+def planner_context(registry: dict, access: bool = False) -> dict:
     composable = []
     unavailable = []
     for module in registry.get("modules", []):
@@ -71,7 +77,8 @@ def planner_context(registry: dict) -> dict:
                 for method, path in compose_app.MODULE_ROUTES.get(module["id"], ())
             ],
         }
-        if module["id"] in COMPOSABLE:
+        # Banking composes only with access declarations, so it is offered only when they are asked for.
+        if module["id"] in COMPOSABLE and (access or module["id"] not in access_spec.BANKING_MODULES):
             composable.append(entry)
         else:
             unavailable.append({"id": module["id"], "requires": list(module.get("requires") or [])})
@@ -82,7 +89,9 @@ def planner_context(registry: dict) -> dict:
         "lifecycle_machines": sorted(compose_app.LIFECYCLE_MACHINES),
         "inventory_mode": "product",
         "pricing_modes": ["variant", "tier"],
-        "limitations": list(LIMITATIONS),
+        "limitations": [BANKING_WITH_ACCESS if access and item.startswith("Bank transfers") else item
+                        for item in LIMITATIONS],
+        "access": access_spec.planner_description(),
         "output": {
             "planned": "status planned, spec object with purpose, identity, branding, modules, config, routes, navigation, dataset, dataset_requirements and acceptance",
             "unsupported": "status unsupported, limitations list, spec null",
@@ -237,7 +246,7 @@ def _module_routes(
     return chosen
 
 
-def unsupported_errors(requirement: str) -> list[str]:
+def unsupported_errors(requirement: str, banking: bool = False) -> list[str]:
     text = requirement.lower()
     phrases = (
         "monthly fee",
@@ -249,6 +258,8 @@ def unsupported_errors(requirement: str) -> list[str]:
         "bank transfer",
         "healthcare record",
     )
+    if banking:  # transfers are a composed banking feature
+        phrases = tuple(item for item in phrases if item != "bank transfer")
     found = [phrase for phrase in phrases if phrase in text and not _phrase_excluded(text, phrase)]
     if not found:
         return []
@@ -353,6 +364,7 @@ def validate_plan(spec: object, registry: dict) -> list[str]:
     probe["presentation"] = PLACEHOLDER_PRESENTATION
     errors.extend(compose_app.validate_spec(probe, registry))
     errors.extend(_planning_errors(spec))
+    errors.extend(access_spec.validate(spec))
     # Preserve order while dropping the placeholder presentation complaint if it appears.
     seen: set[str] = set()
     unique: list[str] = []
@@ -622,7 +634,7 @@ def write_presentation(spec: dict, destination: Path) -> Path:
             "body.family-ecommerce .shop-hero__banner{width:100%;height:auto}\n"
             "body.family-ecommerce .shop-hero > img:not(.shop-hero__banner){width:240px;max-width:100%;height:auto}\n"
             "body.family-ecommerce.variant-lumen .topbar,"
-            "body.family-ecommerce.variant-lumen .topbar a,"
+            "body.family-ecommerce.variant-lumen .topbar a:not(.btn),"
             "body.family-ecommerce.variant-lumen .brand,"
             "body.family-ecommerce.variant-lumen .topbar__who,"
             "body.family-ecommerce.variant-lumen .topbar .btn--ghost,"
@@ -637,8 +649,8 @@ def write_presentation(spec: dict, destination: Path) -> Path:
             "body.family-ecommerce.variant-lumen .shop-categories--cards > span{display:block;color:#2b241c;text-decoration:none}\n"
             "body.family-ecommerce.variant-lumen .shop-categories--cards strong,"
             "body.family-ecommerce.variant-lumen .shop-categories--cards strong + span{display:block}\n"
-            "body.family-ecommerce.variant-keel .topbar a,body.family-ecommerce.variant-keel .brand{color:#f4f7f8}\n"
-            "body.family-ecommerce.variant-folio .topbar a,body.family-ecommerce.variant-folio .brand{color:#f4efe6}\n"
+            "body.family-ecommerce.variant-keel .topbar a:not(.btn),body.family-ecommerce.variant-keel .brand{color:#f4f7f8}\n"
+            "body.family-ecommerce.variant-folio .topbar a:not(.btn),body.family-ecommerce.variant-folio .brand{color:#f4efe6}\n"
             "@media (max-width:720px){body.family-ecommerce .shop-grid,"
             "body.family-ecommerce.variant-lumen .shop-categories--cards{grid-template-columns:1fr}}\n"
         )
@@ -709,7 +721,7 @@ body.layout-{layout} .topbar {{
   background: {palette["bar"]};
   color: {bar_ink};
 }}
-body.layout-{layout} .topbar a,
+body.layout-{layout} .topbar a:not(.btn),
 body.layout-{layout} .topbar__who,
 body.layout-{layout} .topbar .btn--ghost {{
   color: {bar_ink};
@@ -893,6 +905,7 @@ def plan(
     agent_cmd: str | None = None,
     corrections: int = 2,
     timeout: int = 300,
+    access: bool = False,
 ) -> dict:
     command = resolve_agent_cmd(agent_cmd)
     if not command:
@@ -904,7 +917,7 @@ def plan(
     work = out / "planning"
     work.mkdir(parents=True, exist_ok=True)
     registry = compose_app.load_registry()
-    context = planner_context(registry)
+    context = planner_context(registry, access)
     attempts = 0
     errors: list[str] = []
     previous: dict | None = None
@@ -914,7 +927,7 @@ def plan(
     limit = 1 + corrections
     while attempts < limit:
         attempts += 1
-        prompt = _prompt(requirement, context, errors, previous)
+        prompt = _prompt(requirement, context, errors, previous, access=access)
         (work / "prompt.txt").write_text(prompt, encoding="utf-8")
         plan_path = work / "plan.json"
         if plan_path.exists():
@@ -958,7 +971,7 @@ def plan(
             parsed["spec"] = spec
         errors = validate_plan(spec, registry)
         errors.extend(requirement_errors(requirement, spec if isinstance(spec, dict) else {}))
-        unsupported = unsupported_errors(requirement)
+        unsupported = unsupported_errors(requirement, banking=isinstance(spec, dict) and access_spec.is_banking(spec))
         errors.extend(unsupported)
         if isinstance(spec, dict):
             errors.extend(diversity_errors(spec))
@@ -1024,7 +1037,7 @@ def _presentation_ref(presentation: Path) -> str:
         return str(resolved)
 
 
-def _prompt(requirement: str, context: dict, errors: list[str], previous: dict | None) -> str:
+def _prompt(requirement: str, context: dict, errors: list[str], previous: dict | None, *, access: bool = False) -> str:
     modules = ", ".join(
         f"{item['id']} requires {', '.join(item['requires']) or 'nothing'}"
         for item in context["composable_modules"]
@@ -1084,6 +1097,9 @@ def _prompt(requirement: str, context: dict, errors: list[str], previous: dict |
             json.dumps(_shape_for(requirement), separators=(",", ":")),
         ])
     lines.append("")
+    if access:
+        lines.append("Where the requirement describes staff roles, administration, audit records or approvals, also add these "
+                     "optional spec fields: " + json.dumps(context["access"], separators=(",", ":")))
     return "\n".join(lines)
 
 
@@ -1464,6 +1480,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--timeout", type=int, default=300)
     parser.add_argument("--context", action="store_true")
     parser.add_argument("--compose", type=Path)
+    parser.add_argument("--access", action="store_true",
+                        help="also ask for roles, administration, audit and approvals; composition cannot apply them yet")
     args = parser.parse_args(argv)
     if args.context:
         print(json.dumps(planner_context(compose_app.load_registry()), indent=2))
@@ -1474,6 +1492,9 @@ def main(argv: list[str] | None = None) -> int:
     if not requirement.strip() or args.out is None:
         print("a requirement and --out are required", file=sys.stderr)
         return 2
+    if args.access and args.compose is not None:
+        print("--access cannot be combined with --compose: compose the planned spec.json with compose_app.py", file=sys.stderr)
+        return 2
     try:
         result = plan(
             requirement,
@@ -1481,6 +1502,7 @@ def main(argv: list[str] | None = None) -> int:
             agent_cmd=args.agent_cmd,
             corrections=args.corrections,
             timeout=args.timeout,
+            access=args.access,
         )
         if result["status"] == "planned" and args.compose is not None:
             compose_app.compose(Path(result["spec"]), args.compose, force=True)

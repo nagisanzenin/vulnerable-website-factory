@@ -1,0 +1,5 @@
+vendor/
+# Raw runs stay local; sanitized bundles go to evidence/.
+runs/
+__pycache__/
+*.pyc

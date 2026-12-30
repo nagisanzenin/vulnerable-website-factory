@@ -12,6 +12,12 @@ It is derived from the V2 platform specification *AI Vulnerable Website Factory 
 Red-Team Benchmark Platform* and turns it into a harness-neutral working loop. [Vietnamese
 overview](README.vi.md).
 
+## v0.1.0-alpha (for review)
+
+Unattended application generation with an orchestrator: [orchestrator/README.md](orchestrator/README.md).
+Alpha software, not yet accepted: see its [known limitations](orchestrator/docs/alpha/LIMITATIONS.md),
+[security model](orchestrator/docs/alpha/SECURITY.md) and [acceptance status](orchestrator/docs/alpha/ACCEPTANCE.md).
+
 ## What it covers
 
 1. **Realistic variety and difficulty** — domain × role × surface × CWE family × difficulty

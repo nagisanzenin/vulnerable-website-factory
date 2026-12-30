@@ -1,0 +1,1 @@
+Northgate is a business banking application for growing teams. Customers review accounts and statements, keep payees and send transfers. Transfers of $10,000 or more wait for an operations officer to approve them. An administrator manages users and reads the audit log.

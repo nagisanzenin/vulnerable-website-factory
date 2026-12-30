@@ -54,6 +54,7 @@ def run(url: str, spec: dict, out: Path) -> dict:
     shots = out / "screenshots"
     shots.mkdir(exist_ok=True)
     failures: list[str] = []
+    ran: list[str] = []
     started = time.monotonic()
     modules = set(spec.get("modules") or [])
     pages = [item["href"] for item in spec.get("navigation") or [] if isinstance(item, dict) and item.get("href")]
@@ -64,6 +65,7 @@ def run(url: str, spec: dict, out: Path) -> dict:
     }
 
     def check(name: str, ok: bool) -> None:
+        ran.append(name)
         if not ok:
             failures.append(name)
 
@@ -276,6 +278,7 @@ def run(url: str, spec: dict, out: Path) -> dict:
 
     report = {
         "passed": not failures,
+        "checks": len(ran),
         "failures": failures,
         "seconds": round(time.monotonic() - started, 2),
         "screenshots": sorted(path.name for path in shots.glob("*.png")),

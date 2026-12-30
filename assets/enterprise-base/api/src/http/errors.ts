@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response } from 'express';
 import multer from 'multer';
-import { z, ZodError, ZodTypeAny } from 'zod';
+import { z, ZodError, ZodType } from 'zod';
 
 export class HttpError extends Error {
   constructor(
@@ -20,7 +20,7 @@ export const badRequest = (message: string, fields?: Record<string, string>) =>
   new HttpError(400, 'invalid_request', message, fields);
 export const conflict = (message: string) => new HttpError(409, 'conflict', message);
 
-export function parse<S extends ZodTypeAny>(schema: S, value: unknown): z.output<S> {
+export function parse<S extends ZodType>(schema: S, value: unknown): z.output<S> {
   const result = schema.safeParse(value);
   if (result.success) return result.data;
   throw fromZod(result.error);

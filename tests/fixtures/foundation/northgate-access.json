@@ -1,0 +1,631 @@
+{
+ "access": {
+  "get /": {
+   "anonymous": "200 landing",
+   "owner": "200 landing",
+   "officer": "200 landing",
+   "admin": "200 landing",
+   "member": "200 landing"
+  },
+  "get /accounts": {
+   "anonymous": "302 /login",
+   "owner": "200 accounts",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "get /accounts/:id": {
+   "anonymous": "302 /login",
+   "owner": "200 account",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "get /activity": {
+   "anonymous": "302 /login",
+   "owner": "200 activity",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "get /admin/audit": {
+   "anonymous": "302 /login",
+   "owner": "404 error",
+   "officer": "404 error",
+   "admin": "200 audit",
+   "member": "404 error"
+  },
+  "get /admin/users": {
+   "anonymous": "302 /login",
+   "owner": "404 error",
+   "officer": "404 error",
+   "admin": "200 users",
+   "member": "404 error"
+  },
+  "get /dashboard": {
+   "anonymous": "302 /login",
+   "owner": "200 overview",
+   "officer": "302 /staff",
+   "admin": "302 /admin/users",
+   "member": "302 /staff"
+  },
+  "get /facilities": {
+   "anonymous": "302 /login",
+   "owner": "200 facilities",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "get /mail": {
+   "anonymous": "200 mail",
+   "owner": "200 mail",
+   "officer": "200 mail",
+   "admin": "200 mail",
+   "member": "200 mail"
+  },
+  "get /notifications": {
+   "anonymous": "302 /login",
+   "owner": "200 notifications",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "get /onboarding": {
+   "anonymous": "302 /login",
+   "owner": "200 onboarding",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "get /overview": {
+   "anonymous": "302 /login",
+   "owner": "200 overview",
+   "officer": "302 /staff",
+   "admin": "302 /admin/users",
+   "member": "302 /staff"
+  },
+  "get /payees": {
+   "anonymous": "302 /login",
+   "owner": "200 payees",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "get /payments": {
+   "anonymous": "302 /login",
+   "owner": "200 payments",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "get /payments/:id/receipt": {
+   "anonymous": "302 /login",
+   "owner": "404 error",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "get /recover": {
+   "anonymous": "200 recover",
+   "owner": "200 recover",
+   "officer": "200 recover",
+   "admin": "200 recover",
+   "member": "200 recover"
+  },
+  "get /recover/:token": {
+   "anonymous": "400 reset",
+   "owner": "400 reset",
+   "officer": "400 reset",
+   "admin": "400 reset",
+   "member": "400 reset"
+  },
+  "get /recover/mail": {
+   "anonymous": "200 mail",
+   "owner": "200 mail",
+   "officer": "200 mail",
+   "admin": "200 mail",
+   "member": "200 mail"
+  },
+  "get /reports": {
+   "anonymous": "302 /login",
+   "owner": "200 reports",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "get /security": {
+   "anonymous": "302 /login",
+   "owner": "200 security",
+   "officer": "200 security",
+   "admin": "200 security",
+   "member": "404 error"
+  },
+  "get /security/sessions": {
+   "anonymous": "302 /login",
+   "owner": "200 sessions",
+   "officer": "200 sessions",
+   "admin": "200 sessions",
+   "member": "404 error"
+  },
+  "get /settings": {
+   "anonymous": "302 /login",
+   "owner": "200 settings",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "get /sign-in/code": {
+   "anonymous": "302 /login",
+   "owner": "200 code",
+   "officer": "200 code",
+   "admin": "200 code",
+   "member": "404 error"
+  },
+  "get /staff": {
+   "anonymous": "302 /login",
+   "owner": "404 error",
+   "officer": "200 staff-home",
+   "admin": "200 staff-home",
+   "member": "404 error"
+  },
+  "get /staff/customers": {
+   "anonymous": "302 /login",
+   "owner": "404 error",
+   "officer": "200 customers",
+   "admin": "200 customers",
+   "member": "404 error"
+  },
+  "get /staff/customers/:id": {
+   "anonymous": "302 /login",
+   "owner": "404 error",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "get /staff/support": {
+   "anonymous": "302 /login",
+   "owner": "404 error",
+   "officer": "200 staff-support",
+   "admin": "200 staff-support",
+   "member": "404 error"
+  },
+  "get /staff/support/:id": {
+   "anonymous": "302 /login",
+   "owner": "404 error",
+   "officer": "200 case",
+   "admin": "200 case",
+   "member": "404 error"
+  },
+  "get /statements": {
+   "anonymous": "302 /login",
+   "owner": "200 statements",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "get /statements/:id": {
+   "anonymous": "302 /login",
+   "owner": "404 error",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "get /statements/:id/download": {
+   "anonymous": "302 /login",
+   "owner": "404 error",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "get /support": {
+   "anonymous": "302 /login",
+   "owner": "200 support",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "get /support/:id": {
+   "anonymous": "302 /login",
+   "owner": "200 case",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "get /transfers": {
+   "anonymous": "302 /login",
+   "owner": "200 transfers",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "get /verification": {
+   "anonymous": "302 /login",
+   "owner": "200 verification",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "get /verification/:id": {
+   "anonymous": "302 /login",
+   "owner": "200 verify-payee",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "get /verify/:token": {
+   "anonymous": "400 verified",
+   "owner": "400 verified",
+   "officer": "400 verified",
+   "admin": "400 verified",
+   "member": "400 verified"
+  },
+  "post /admin/users/:id/reactivate": {
+   "anonymous": "302 /login",
+   "owner": "404 error",
+   "officer": "404 error",
+   "admin": "403 error",
+   "member": "404 error"
+  },
+  "post /admin/users/:id/reset-mfa": {
+   "anonymous": "302 /login",
+   "owner": "404 error",
+   "officer": "404 error",
+   "admin": "403 error",
+   "member": "404 error"
+  },
+  "post /admin/users/:id/role": {
+   "anonymous": "302 /login",
+   "owner": "404 error",
+   "officer": "404 error",
+   "admin": "403 error",
+   "member": "404 error"
+  },
+  "post /admin/users/:id/suspend": {
+   "anonymous": "302 /login",
+   "owner": "404 error",
+   "officer": "404 error",
+   "admin": "403 error",
+   "member": "404 error"
+  },
+  "post /facilities/:id/draw": {
+   "anonymous": "302 /login",
+   "owner": "400 facilities",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "post /notifications/read": {
+   "anonymous": "302 /login",
+   "owner": "302 /notifications",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "post /onboarding/verify": {
+   "anonymous": "302 /login",
+   "owner": "403 error",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "post /payees": {
+   "anonymous": "302 /login",
+   "owner": "400 payees",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "post /recover": {
+   "anonymous": "403 error",
+   "owner": "403 error",
+   "officer": "403 error",
+   "admin": "403 error",
+   "member": "403 error"
+  },
+  "post /recover/:token": {
+   "anonymous": "403 error",
+   "owner": "403 error",
+   "officer": "403 error",
+   "admin": "403 error",
+   "member": "403 error"
+  },
+  "post /security/mfa/confirm": {
+   "anonymous": "302 /login",
+   "owner": "403 error",
+   "officer": "403 error",
+   "admin": "403 error",
+   "member": "404 error"
+  },
+  "post /security/mfa/disable": {
+   "anonymous": "302 /login",
+   "owner": "403 error",
+   "officer": "403 error",
+   "admin": "403 error",
+   "member": "404 error"
+  },
+  "post /security/mfa/start": {
+   "anonymous": "302 /login",
+   "owner": "403 error",
+   "officer": "403 error",
+   "admin": "403 error",
+   "member": "404 error"
+  },
+  "post /security/password": {
+   "anonymous": "302 /login",
+   "owner": "403 error",
+   "officer": "403 error",
+   "admin": "403 error",
+   "member": "404 error"
+  },
+  "post /security/sessions/:key/revoke": {
+   "anonymous": "302 /login",
+   "owner": "403 error",
+   "officer": "403 error",
+   "admin": "403 error",
+   "member": "404 error"
+  },
+  "post /settings": {
+   "anonymous": "302 /login",
+   "owner": "302 /settings",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "post /sign-in/code": {
+   "anonymous": "302 /login",
+   "owner": "403 error",
+   "officer": "403 error",
+   "admin": "403 error",
+   "member": "404 error"
+  },
+  "post /staff/customers/:id/freeze": {
+   "anonymous": "302 /login",
+   "owner": "404 error",
+   "officer": "403 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "post /staff/customers/:id/release": {
+   "anonymous": "302 /login",
+   "owner": "404 error",
+   "officer": "403 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "post /staff/support/:id/close": {
+   "anonymous": "302 /login",
+   "owner": "404 error",
+   "officer": "403 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "post /staff/support/:id/reply": {
+   "anonymous": "302 /login",
+   "owner": "404 error",
+   "officer": "403 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "post /staff/transfers/:id/approve": {
+   "anonymous": "302 /login",
+   "owner": "404 error",
+   "officer": "403 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "post /staff/transfers/:id/reject": {
+   "anonymous": "302 /login",
+   "owner": "404 error",
+   "officer": "403 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "post /support": {
+   "anonymous": "302 /login",
+   "owner": "403 error",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "post /support/:id/close": {
+   "anonymous": "302 /login",
+   "owner": "403 error",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "post /support/:id/reply": {
+   "anonymous": "302 /login",
+   "owner": "403 error",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "post /transfers": {
+   "anonymous": "302 /login",
+   "owner": "400 transfers",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "post /transfers/:id/confirm": {
+   "anonymous": "302 /login",
+   "owner": "404 error",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "post /verification/:id": {
+   "anonymous": "302 /login",
+   "owner": "403 error",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  },
+  "post /verification/:id/code": {
+   "anonymous": "302 /login",
+   "owner": "403 error",
+   "officer": "404 error",
+   "admin": "404 error",
+   "member": "404 error"
+  }
+ },
+ "nav": {
+  "owner": [
+   [
+    "Banking",
+    [
+     [
+      "/overview",
+      "Overview"
+     ],
+     [
+      "/accounts",
+      "Accounts"
+     ],
+     [
+      "/statements",
+      "Statements"
+     ],
+     [
+      "/reports",
+      "Reports"
+     ]
+    ]
+   ],
+   [
+    "Payments",
+    [
+     [
+      "/transfers",
+      "Transfers"
+     ],
+     [
+      "/payees",
+      "Payees"
+     ],
+     [
+      "/verification",
+      "Payee verification"
+     ]
+    ]
+   ],
+   [
+    "Workspace",
+    [
+     [
+      "/activity",
+      "Activity"
+     ],
+     [
+      "/notifications",
+      "Notifications"
+     ],
+     [
+      "/support",
+      "Support"
+     ],
+     [
+      "/onboarding",
+      "Getting started"
+     ],
+     [
+      "/settings",
+      "Settings"
+     ]
+    ]
+   ]
+  ],
+  "officer": [
+   [
+    "Operations",
+    [
+     [
+      "/staff",
+      "Approval queue"
+     ],
+     [
+      "/staff/customers",
+      "Customers"
+     ],
+     [
+      "/staff/support",
+      "Support cases"
+     ]
+    ]
+   ]
+  ],
+  "admin": [
+   [
+    "Administration",
+    [
+     [
+      "/admin/users",
+      "Users"
+     ],
+     [
+      "/admin/audit",
+      "Audit log"
+     ]
+    ]
+   ],
+   [
+    "Operations",
+    [
+     [
+      "/staff",
+      "Approval queue"
+     ],
+     [
+      "/staff/customers",
+      "Customers"
+     ],
+     [
+      "/staff/support",
+      "Support cases"
+     ]
+    ]
+   ]
+  ]
+ },
+ "staff": [
+  {
+   "org": "Northgate Operations",
+   "email": "officer@northgate.example",
+   "name": "Robin Vale",
+   "role": "officer"
+  },
+  {
+   "org": "Northgate Operations",
+   "email": "admin@northgate.example",
+   "name": "Ash Morgan",
+   "role": "admin"
+  }
+ ],
+ "schema": [
+  "table accounts CREATE TABLE accounts ( id INTEGER PRIMARY KEY AUTOINCREMENT, org_id INTEGER NOT NULL REFERENCES orgs(id), name TEXT NOT NULL, number TEXT NOT NULL, kind TEXT NOT NULL, balance_cents INTEGER NOT NULL )",
+  "table activity CREATE TABLE activity ( id INTEGER PRIMARY KEY AUTOINCREMENT, org_id INTEGER NOT NULL REFERENCES orgs(id), happened_at TEXT NOT NULL, actor TEXT NOT NULL, summary TEXT NOT NULL, unread INTEGER NOT NULL DEFAULT 1 )",
+  "table audit CREATE TABLE audit (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, actor TEXT NOT NULL, role TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL)",
+  "table cases CREATE TABLE cases (id INTEGER PRIMARY KEY AUTOINCREMENT, org_id INTEGER NOT NULL, subject TEXT NOT NULL, status TEXT NOT NULL, opened_at TEXT NOT NULL)",
+  "table facilities CREATE TABLE facilities ( id INTEGER PRIMARY KEY AUTOINCREMENT, org_id INTEGER NOT NULL REFERENCES orgs(id), name TEXT NOT NULL, limit_cents INTEGER NOT NULL, drawn_cents INTEGER NOT NULL )",
+  "table frozen CREATE TABLE frozen (org_id INTEGER PRIMARY KEY, reason TEXT NOT NULL, at TEXT NOT NULL)",
+  "table ledger CREATE TABLE ledger ( id INTEGER PRIMARY KEY AUTOINCREMENT, org_id INTEGER NOT NULL REFERENCES orgs(id), account_id INTEGER NOT NULL REFERENCES accounts(id), booked_on TEXT NOT NULL, description TEXT NOT NULL, amount_cents INTEGER NOT NULL )",
+  "table logins CREATE TABLE logins (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, at TEXT NOT NULL, agent TEXT NOT NULL)",
+  "table mail CREATE TABLE mail (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, subject TEXT NOT NULL, body TEXT NOT NULL, link TEXT NOT NULL, sent_at TEXT NOT NULL)",
+  "table messages CREATE TABLE messages (id INTEGER PRIMARY KEY AUTOINCREMENT, case_id INTEGER NOT NULL REFERENCES cases(id), author TEXT NOT NULL, staff INTEGER NOT NULL, body TEXT NOT NULL, at TEXT NOT NULL)",
+  "table orgs CREATE TABLE orgs (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, internal INTEGER NOT NULL DEFAULT 0)",
+  "table payees CREATE TABLE payees ( id INTEGER PRIMARY KEY AUTOINCREMENT, org_id INTEGER NOT NULL REFERENCES orgs(id), name TEXT NOT NULL, bank TEXT NOT NULL, account_number TEXT NOT NULL )",
+  "table portal_users CREATE TABLE portal_users ( user_id INTEGER PRIMARY KEY REFERENCES users(id), verified INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'active', mfa_secret TEXT, mfa_pending TEXT, mfa_step INTEGER NOT NULL DEFAULT 0, mailbox TEXT )",
+  "table reconciled CREATE TABLE reconciled (org_id INTEGER PRIMARY KEY)",
+  "table recovery_codes CREATE TABLE recovery_codes (user_id INTEGER NOT NULL, hash TEXT NOT NULL, used INTEGER NOT NULL DEFAULT 0)",
+  "table settings CREATE TABLE settings ( org_id INTEGER PRIMARY KEY REFERENCES orgs(id), display_name TEXT NOT NULL, notify_transfers INTEGER NOT NULL DEFAULT 1, default_account_id INTEGER )",
+  "table sqlite_sequence CREATE TABLE sqlite_sequence(name,seq)",
+  "table statements CREATE TABLE statements ( id INTEGER PRIMARY KEY AUTOINCREMENT, org_id INTEGER NOT NULL REFERENCES orgs(id), account_id INTEGER REFERENCES accounts(id), title TEXT NOT NULL, period TEXT NOT NULL, status TEXT NOT NULL, notes TEXT NOT NULL DEFAULT '' )",
+  "table tokens CREATE TABLE tokens (user_id INTEGER NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL, hash TEXT NOT NULL, expires INTEGER NOT NULL, used INTEGER NOT NULL)",
+  "table transfers CREATE TABLE transfers ( id INTEGER PRIMARY KEY AUTOINCREMENT, org_id INTEGER NOT NULL REFERENCES orgs(id), account_id INTEGER NOT NULL REFERENCES accounts(id), payee_id INTEGER NOT NULL REFERENCES payees(id), amount_cents INTEGER NOT NULL, memo TEXT NOT NULL DEFAULT '', status TEXT NOT NULL, created_at TEXT NOT NULL )",
+  "table users CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, org_id INTEGER NOT NULL REFERENCES orgs(id), email TEXT NOT NULL UNIQUE, name TEXT NOT NULL DEFAULT '', role TEXT NOT NULL DEFAULT 'member', pw_hash TEXT NOT NULL, pw_salt TEXT NOT NULL)",
+  "table verified_payees CREATE TABLE verified_payees (payee_id INTEGER PRIMARY KEY)",
+  "trigger audit_no_delete CREATE TRIGGER audit_no_delete BEFORE DELETE ON audit BEGIN SELECT RAISE(ABORT, 'audit is append-only'); END",
+  "trigger audit_no_update CREATE TRIGGER audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT, 'audit is append-only'); END"
+ ]
+}

@@ -1,0 +1,58 @@
+{
+ "name": "expanded-alert",
+ "adapter": "quillmark@1",
+ "mode": "alert",
+ "modules": [
+  {
+   "id": "detect.pattern",
+   "version": "1.0.0"
+  },
+  {
+   "id": "detect.signin",
+   "version": "1.0.0"
+  },
+  {
+   "id": "guard.ratelimit",
+   "version": "1.0.0"
+  },
+  {
+   "id": "decoy.portal",
+   "version": "1.0.0"
+  },
+  {
+   "id": "token.credential",
+   "version": "1.0.0"
+  },
+  {
+   "id": "decoy.admin",
+   "version": "1.0.0"
+  },
+  {
+   "id": "decoy.record",
+   "version": "1.0.0"
+  },
+  {
+   "id": "decoy.document",
+   "version": "1.0.0"
+  },
+  {
+   "id": "decoy.api",
+   "version": "1.0.0"
+  },
+  {
+   "id": "token.document",
+   "version": "1.0.0"
+  },
+  {
+   "id": "token.resource",
+   "version": "1.0.0"
+  },
+  {
+   "id": "token.account",
+   "version": "1.0.0"
+  }
+ ],
+ "signals": {
+  "G1": "throttle"
+ }
+}

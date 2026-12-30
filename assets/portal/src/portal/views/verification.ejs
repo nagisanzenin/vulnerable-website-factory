@@ -1,0 +1,23 @@
+<%- include('partials/head', { title: 'Payee verification' }) %>
+<%- include('components/header', { heading: 'Payee verification', lead: 'A payee must be verified before a transfer of $10,000 or more.' }) %>
+<%- include('components/search', { list, label: 'Payee name' }) %>
+<% if (!list.rows.length) { %>
+  <%- include('components/empty', { text: 'No payees match.' }) %>
+<% } else { %>
+  <table class="bank-table">
+    <thead><tr><%- include('components/sort', { list, key: 'name', label: 'Payee' }) %><th scope="col">Bank</th><%- include('components/sort', { list, key: 'verified', label: 'Status' }) %><th scope="col">Action</th></tr></thead>
+    <tbody>
+      <% list.rows.forEach(function (row) { %>
+        <tr>
+          <td><%= row.name %></td><td><%= row.bank %></td>
+          <td><%- include('components/badge', { value: row.verified ? 'verified' : 'unverified' }) %></td>
+          <td><% if (!row.verified) { %>
+            <form method="post" action="/verification/<%= row.id %>/code"><%- include('components/csrf') %><button class="btn btn--secondary" type="submit" aria-label="Send code to verify <%= row.name %>">Send code</button></form>
+          <% } %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+  <%- include('components/pager', { list }) %>
+<% } %>
+<%- include('partials/foot') %>

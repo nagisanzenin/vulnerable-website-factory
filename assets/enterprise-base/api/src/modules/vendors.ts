@@ -6,17 +6,7 @@ import { notFound, parse, route } from '../http/errors';
 import { audit, Id, money, pageOf, viewerOf } from '../http/support';
 import { requirePermission } from '../security/context';
 import { visibility } from '../slots/shared';
-
-const VendorInput = z.object({
-  name: z.string().trim().min(2).max(120),
-  category: z.string().trim().min(2).max(60),
-  status: z.enum(['active', 'pending_review', 'blocked']).default('pending_review'),
-  risk_tier: z.enum(['low', 'medium', 'high']).default('low'),
-  contact_name: z.string().trim().max(80).default(''),
-  contact_email: z.union([z.string().trim().toLowerCase().email().max(254), z.literal('')]).default(''),
-  payment_terms: z.enum(['Net 15', 'Net 30', 'Net 45', 'Net 60', 'Due on receipt']).default('Net 30'),
-  tax_id_last4: z.union([z.string().regex(/^\d{4}$/, 'Enter the last 4 digits'), z.literal('')]).default(''),
-});
+import { VendorInput, VendorPatch } from './schemas';
 
 export function vendorRoutes({ db, slots }: Deps): Router {
   const router = Router();
@@ -115,7 +105,7 @@ export function vendorRoutes({ db, slots }: Deps): Router {
     route(async (req, res) => {
       const p = requirePermission(req, 'vendors.manage');
       const id = parse(Id, req.params.id);
-      const body = parse(VendorInput.partial().strict(), req.body);
+      const body = parse(VendorPatch, req.body);
       const sets: string[] = [];
       const params: unknown[] = [];
       for (const [column, value] of Object.entries(body)) {

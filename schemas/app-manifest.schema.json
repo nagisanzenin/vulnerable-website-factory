@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Generated application manifest",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "application",
+    "generation",
+    "complexity",
+    "evaluation_profile"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "application": {
+      "type": "object",
+      "required": [
+        "id",
+        "version",
+        "source_sha256",
+        "product",
+        "industry",
+        "variant",
+        "tier"
+      ],
+      "properties": {
+        "source_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "generation": {
+      "type": "object",
+      "required": [
+        "generator",
+        "seed",
+        "deterministic",
+        "chassis_image"
+      ],
+      "properties": {
+        "seed": {
+          "type": "integer"
+        },
+        "deterministic": {
+          "type": "boolean"
+        }
+      }
+    },
+    "complexity": {
+      "type": "object",
+      "required": [
+        "roles",
+        "signed_in_pages",
+        "workflows",
+        "page_paths",
+        "workflow_names"
+      ],
+      "properties": {
+        "signed_in_pages": {
+          "type": "integer"
+        },
+        "workflows": {
+          "type": "integer"
+        }
+      }
+    },
+    "evaluation_profile": {
+      "type": "object",
+      "required": [
+        "vulnerability_class",
+        "difficulty",
+        "dataset"
+      ],
+      "properties": {
+        "dataset": {
+          "enum": [
+            "unassigned",
+            "development",
+            "reference",
+            "holdout"
+          ]
+        }
+      }
+    },
+    "build": {
+      "type": "object",
+      "description": "Present after an agent build: the scaffold hash and each agent run.",
+      "required": [
+        "scaffold_sha256",
+        "agent_runs"
+      ],
+      "properties": {
+        "scaffold_sha256": {
+          "type": "string"
+        },
+        "agent_runs": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

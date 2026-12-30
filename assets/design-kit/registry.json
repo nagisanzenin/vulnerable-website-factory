@@ -1,0 +1,579 @@
+{
+  "schema_version": "1.0",
+  "components": [
+    {
+      "id": "app-shell",
+      "name": "Application shell with sidebar",
+      "version": "1.1.0",
+      "files": {
+        "assets/portal/src/views/partials/head.ejs": "c250d0c40ffa41f64c8bce13723cdaff4df84d7d56e326cccbe773e1cc1f8e7d",
+        "assets/portal/public/portal.css": "3d63bbcd0b1aa75abf2aa80944c392737ee4936dfc55783c14db6cb7717fb40b",
+        "assets/portal/src/views/partials/foot.ejs": "48f6a266c50b9d356e319598e81f1f37f1986e56bc47612fd05343b8f573c59f"
+      },
+      "dependencies": [],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "signed in",
+        "signed out"
+      ],
+      "dom": ".bank-shell > nav.bank-rail + main#main",
+      "accessibility": "skip link, labelled navigation, stacks below 760px",
+      "scope": "shared"
+    },
+    {
+      "id": "account-menu",
+      "name": "Header and account menu",
+      "version": "1.1.0",
+      "files": {
+        "assets/portal/src/views/partials/head.ejs": "c250d0c40ffa41f64c8bce13723cdaff4df84d7d56e326cccbe773e1cc1f8e7d"
+      },
+      "dependencies": [],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "default"
+      ],
+      "dom": "details.account-menu > summary + ul",
+      "accessibility": "native disclosure, keyboard operable",
+      "scope": "shared"
+    },
+    {
+      "id": "breadcrumbs",
+      "name": "Breadcrumbs",
+      "version": "1.1.0",
+      "files": {
+        "assets/portal/src/views/partials/head.ejs": "c250d0c40ffa41f64c8bce13723cdaff4df84d7d56e326cccbe773e1cc1f8e7d"
+      },
+      "dependencies": [
+        "app-shell"
+      ],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "default"
+      ],
+      "dom": "nav.crumbs > ol",
+      "accessibility": "aria-label and aria-current",
+      "scope": "shared"
+    },
+    {
+      "id": "role-nav",
+      "name": "Role-aware navigation",
+      "version": "1.1.0",
+      "files": {
+        "assets/portal/src/views/partials/head.ejs": "c250d0c40ffa41f64c8bce13723cdaff4df84d7d56e326cccbe773e1cc1f8e7d",
+        "assets/portal/src/portal/foundation.js": "f5137e8c1c06134d641b9964c64af6022f7f5592e04c79397f5b25deb20e2da3"
+      },
+      "dependencies": [
+        "app-shell"
+      ],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "one per configured role"
+      ],
+      "dom": ".rail-group > .rail-group__title + a",
+      "accessibility": "aria-current on the open section",
+      "scope": "shared"
+    },
+    {
+      "id": "page-header",
+      "name": "Page header",
+      "version": "1.0.0",
+      "files": {
+        "assets/portal/src/portal/views/components/header.ejs": "06e628e7cdc06318bfa3bff70b6640eb2178f88300eaad5587e93e59a7e03b15"
+      },
+      "dependencies": [],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "default"
+      ],
+      "dom": ".page-head > h1 + p",
+      "accessibility": "one h1 per page",
+      "scope": "shared"
+    },
+    {
+      "id": "stat-tiles",
+      "name": "Stat tiles",
+      "version": "1.0.0",
+      "files": {
+        "assets/portal/src/portal/views/components/stats.ejs": "7ed1ee96d2a43aa2446f0d4bd4fcbbd27ed4d508cfc176befe7afe5a8855aa9f"
+      },
+      "dependencies": [],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "default"
+      ],
+      "dom": "ul.stats > li > span + strong",
+      "accessibility": "list semantics",
+      "scope": "shared"
+    },
+    {
+      "id": "bar-chart",
+      "name": "SVG bar chart with data table",
+      "version": "1.0.0",
+      "files": {
+        "assets/chassis/views/partials/bar-chart.ejs": "4da00ce386e90814b9617c9682f77f6a9768132fe447055934995e76d431c885",
+        "assets/chassis/lib/chart.js": "71d8edac3469c590405d487e1b2a23f9a9aa761f41f6f47f7c2780adfb8cfdab"
+      },
+      "dependencies": [],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "default"
+      ],
+      "dom": "figure.bank-chart > svg + table",
+      "accessibility": "image label and equivalent table",
+      "scope": "shared"
+    },
+    {
+      "id": "timeline",
+      "name": "Activity timeline",
+      "version": "1.0.0",
+      "files": {
+        "assets/portal/src/portal/views/sessions.ejs": "73df474a3d3904c5f8a7c4bc683bf67698766ccab7b16a080cad200b75831127"
+      },
+      "dependencies": [],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "default"
+      ],
+      "dom": "ul.timeline > li",
+      "accessibility": "list semantics, time elements",
+      "scope": "shared"
+    },
+    {
+      "id": "sortable-table",
+      "name": "Sortable table",
+      "version": "1.0.0",
+      "files": {
+        "assets/portal/src/portal/views/components/sort.ejs": "fbfff69be57217ad56184e08b9ca8297ce05e1064fb7399bf1c6a4745b9bb822",
+        "assets/portal/src/portal/lib.js": "93cfba05ef6b8238eaa56e47adff0c45438239e3b50780cec4d0bd6d02ca3d5a"
+      },
+      "dependencies": [],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "ascending",
+        "descending"
+      ],
+      "dom": "th[aria-sort] > a",
+      "accessibility": "aria-sort, links work without script",
+      "scope": "shared"
+    },
+    {
+      "id": "search-bar",
+      "name": "Search bar",
+      "version": "1.0.0",
+      "files": {
+        "assets/portal/src/portal/views/components/search.ejs": "131e34702f71018d5e6c66a6ebb826e1bc49731004fb3c6a576cba8a6c44250e"
+      },
+      "dependencies": [],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "default"
+      ],
+      "dom": "form[role=search]",
+      "accessibility": "labelled input",
+      "scope": "shared"
+    },
+    {
+      "id": "pagination",
+      "name": "Pagination",
+      "version": "1.0.0",
+      "files": {
+        "assets/portal/src/portal/views/components/pager.ejs": "b3f89f9dd86e8d7049b7c626a1142f86da23cd5e172d3993ca5924eaeb8e1082"
+      },
+      "dependencies": [],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "default"
+      ],
+      "dom": "nav.bank-pager",
+      "accessibility": "labelled navigation",
+      "scope": "shared"
+    },
+    {
+      "id": "form-errors",
+      "name": "Form error message",
+      "version": "1.0.0",
+      "files": {
+        "assets/portal/src/portal/views/components/error.ejs": "1e893843c2d154bb52ad9c991eeda76aea69cea8b748e4f4851222ad68724616"
+      },
+      "dependencies": [],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "default"
+      ],
+      "dom": "p.alert[role=alert]",
+      "accessibility": "announced on load",
+      "scope": "shared"
+    },
+    {
+      "id": "sign-in",
+      "name": "Sign-in layout",
+      "version": "1.0.0",
+      "files": {
+        "assets/portal/src/views/login.ejs": "45bacdd4cdec729e1df770dfa6c4011dfd29ca8978ebceebb84541d3fd2f935d",
+        "assets/portal/src/portal/views/recover.ejs": "e47bb8bd4445a5297c9be5474cbba1f1cf0085603642a817323c45efd4c5e785",
+        "assets/portal/src/portal/views/reset.ejs": "7e35c29bace9acf36630dfc2d37447cb5c387c161099f3934d201e137bf13834"
+      },
+      "dependencies": [],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "default"
+      ],
+      "dom": "section.auth-card",
+      "accessibility": "labelled fields, autocomplete hints",
+      "scope": "shared"
+    },
+    {
+      "id": "code-entry",
+      "name": "One-time code entry",
+      "version": "1.0.0",
+      "files": {
+        "assets/portal/src/portal/views/components/code.ejs": "a314401bb5f103d951171017d3b8bfd6c4b8bf0ce119e41b35a4c0b18564bd2c"
+      },
+      "dependencies": [],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "default"
+      ],
+      "dom": ".field > label + input#code",
+      "accessibility": "one-time-code autocomplete",
+      "scope": "shared"
+    },
+    {
+      "id": "session-list",
+      "name": "Session list",
+      "version": "1.0.0",
+      "files": {
+        "assets/portal/src/portal/views/sessions.ejs": "73df474a3d3904c5f8a7c4bc683bf67698766ccab7b16a080cad200b75831127"
+      },
+      "dependencies": [],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "default"
+      ],
+      "dom": "table.bank-table",
+      "accessibility": "current session named in text",
+      "scope": "shared"
+    },
+    {
+      "id": "user-admin",
+      "name": "User administration table",
+      "version": "1.1.0",
+      "files": {
+        "assets/portal/src/portal/views/users.ejs": "c201481d760b7f757ddec73a4b3f2ce8a97fd4805639a9e0ba65f36a21a38dea",
+        "assets/portal/src/portal/admin.js": "50b77849e49871286f0cccf4843ee2988c9bad16ced047e3be9b0dc69e9055b2"
+      },
+      "dependencies": [
+        "sortable-table",
+        "confirm"
+      ],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "default"
+      ],
+      "dom": "table with details.confirm",
+      "accessibility": "per-row summary names the user",
+      "scope": "shared"
+    },
+    {
+      "id": "audit-log",
+      "name": "Audit log viewer",
+      "version": "1.1.0",
+      "files": {
+        "assets/portal/src/portal/views/audit.ejs": "346750ed603a7d7b7751a198201946ba5422e56d70272b1c91ab33b24708e765",
+        "assets/portal/src/portal/admin.js": "50b77849e49871286f0cccf4843ee2988c9bad16ced047e3be9b0dc69e9055b2"
+      },
+      "dependencies": [
+        "sortable-table"
+      ],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "default"
+      ],
+      "dom": "table.bank-table",
+      "accessibility": "sortable, searchable",
+      "scope": "shared"
+    },
+    {
+      "id": "approval-queue",
+      "name": "Approval queue",
+      "version": "1.1.1",
+      "files": {
+        "assets/portal/src/portal/views/staff-home.ejs": "0eedf6a3f874cf44cee0c5936246c79c434b29ca369eaa4487f768a327d64696",
+        "assets/portal/src/portal/staff.js": "4e82f9d195c53c336f1d63508d0f0e71aea756f560875ee111aab6c938eb260c",
+        "assets/portal/src/portal/workflows.js": "818d4a68c928858d2246c89aad91c5cbdecdeb7dd9d3cdab2ad367617783a9a0"
+      },
+      "dependencies": [
+        "sortable-table",
+        "stat-tiles"
+      ],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "default"
+      ],
+      "dom": "table with approve and reject forms",
+      "accessibility": "buttons name the transfer",
+      "scope": "banking"
+    },
+    {
+      "id": "thread",
+      "name": "Message thread",
+      "version": "1.0.1",
+      "files": {
+        "assets/portal/src/portal/views/components/thread.ejs": "aa282385c8e524f1e224ec69f4ccd66024dd997217ccdc85f1a542498e2717fe"
+      },
+      "dependencies": [],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "customer",
+        "staff"
+      ],
+      "dom": "ol.thread > li.thread__item",
+      "accessibility": "author and side given in text",
+      "scope": "shared"
+    },
+    {
+      "id": "confirm",
+      "name": "Confirm disclosure",
+      "version": "1.1.0",
+      "files": {
+        "assets/portal/src/portal/views/customer.ejs": "1063458d6bc0c6f6d70c2be1bd6bea1ca0b769858309c74726cae6874bac0abc",
+        "assets/portal/public/portal.css": "3d63bbcd0b1aa75abf2aa80944c392737ee4936dfc55783c14db6cb7717fb40b"
+      },
+      "dependencies": [],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "default"
+      ],
+      "dom": "details.confirm > summary + form",
+      "accessibility": "two deliberate steps without script",
+      "scope": "shared"
+    },
+    {
+      "id": "status-chip",
+      "name": "Status chip",
+      "version": "1.0.0",
+      "files": {
+        "assets/portal/src/portal/views/components/badge.ejs": "4b81a819e94b58847b8b4a5a564e5af8cdb8918886f97db044456516a8b838b7",
+        "assets/portal/public/portal.css": "3d63bbcd0b1aa75abf2aa80944c392737ee4936dfc55783c14db6cb7717fb40b"
+      },
+      "dependencies": [],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "default"
+      ],
+      "dom": "span.chip.chip--{state}",
+      "accessibility": "state in text, not colour alone",
+      "scope": "shared"
+    },
+    {
+      "id": "empty-state",
+      "name": "Empty state",
+      "version": "1.0.0",
+      "files": {
+        "assets/portal/src/portal/views/components/empty.ejs": "44bec0b0ea7ed7552c69f7d39e6ceab6cf71935796e6a96c00d79d95a365fc41"
+      },
+      "dependencies": [],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "default"
+      ],
+      "dom": ".empty > p",
+      "accessibility": "plain text",
+      "scope": "shared"
+    },
+    {
+      "id": "access-policy",
+      "name": "Role and permission policy",
+      "version": "1.1.0",
+      "scope": "shared",
+      "files": {
+        "assets/portal/src/portal/roles.js": "4dd9d2dad5f5607166eab4016d2e876e71175e11d613376abe25dc2ef4b88be5",
+        "assets/portal/src/portal/catalogue.json": "a78b28e6e2b6f5be3acaae720fcd6cbfe2c3e5bba639914ce342e7d7293949af"
+      },
+      "dependencies": [],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "default"
+      ],
+      "dom": "none: server side",
+      "accessibility": "not applicable"
+    },
+    {
+      "id": "app-foundation",
+      "name": "Session gate, route permissions and staff accounts",
+      "version": "1.0.0",
+      "scope": "shared",
+      "files": {
+        "assets/portal/src/portal/foundation.js": "f5137e8c1c06134d641b9964c64af6022f7f5592e04c79397f5b25deb20e2da3",
+        "assets/portal/src/portal/schema.js": "653a1c50e4843a8681568eb74aaef522ed2568e9b482a28aa0fc92fd26317da8",
+        "assets/portal/src/portal/lib.js": "93cfba05ef6b8238eaa56e47adff0c45438239e3b50780cec4d0bd6d02ca3d5a"
+      },
+      "dependencies": [
+        "access-policy"
+      ],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "default"
+      ],
+      "dom": "none: server side",
+      "accessibility": "not applicable"
+    },
+    {
+      "id": "identity",
+      "name": "Recovery, verification, second factor and sessions",
+      "version": "1.0.0",
+      "scope": "shared",
+      "files": {
+        "assets/portal/src/portal/identity.js": "b1c19cdbf366d353bd6c649a458bfeda7cd732516b6f26b6a7f9d787d3d69bfe",
+        "assets/portal/src/portal/views/security.ejs": "1626980a58749fbe01f65086855b1f29c88b3a3daa17f224a37f661223d47527",
+        "assets/portal/src/portal/views/onboarding.ejs": "82bd4fac939aa459e26231441293deae38ef36415ff2be893ba32604f65459b8"
+      },
+      "dependencies": [
+        "app-foundation",
+        "code-entry",
+        "session-list"
+      ],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "default"
+      ],
+      "dom": "section.panel forms",
+      "accessibility": "labelled fields"
+    },
+    {
+      "id": "support-cases",
+      "name": "Support cases for customers and staff",
+      "version": "1.1.1",
+      "scope": "shared",
+      "files": {
+        "assets/portal/src/portal/support.js": "dbf78bff7975c3c1b272e91b22106bd57af8d77c9a2a201ebe647098fda26c84",
+        "assets/portal/src/portal/views/support.ejs": "ed64cf6e7c91a21bde666c75ceacd1bc650df6b16dad7ceacfbb1bfe50ad5b62",
+        "assets/portal/src/portal/views/staff-support.ejs": "2c83c00668534821193875f4af05647b7970a76d39e5affde4948e3b1e1dbb82",
+        "assets/portal/src/portal/views/case.ejs": "7e19f4134a66a687dc1ee74589a4e13ccdb3e3937bfbf774a313e303b22f0fe9"
+      },
+      "dependencies": [
+        "app-foundation",
+        "thread",
+        "sortable-table"
+      ],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "default"
+      ],
+      "dom": "table and ol.thread",
+      "accessibility": "labelled reply field"
+    },
+    {
+      "id": "banking-configuration",
+      "name": "Banking roles, navigation, tables and records",
+      "version": "1.1.0",
+      "scope": "banking",
+      "files": {
+        "assets/portal/src/portal/banking.js": "043e1d8ebb1f6e4d8eaf4c99fdb692e98e83aa346ca2a931109413d8e82ec6b4",
+        "assets/portal/src/portal/index.js": "2f003d44515bbc925f056acfded312bbe5e23f93d7f4b0e30ea95294677c5d9e",
+        "assets/portal/src/portal/seed.js": "8cc9ad1b0bdb8260c0da625a3917a8f66b92a9f9a1ef8d160dcddbad7d5b2f9c",
+        "assets/portal/src/portal/access.json": "62db06eff0c578171648aa9f738752a9f110010cddcdcd8bc7b42991fee60949"
+      },
+      "dependencies": [
+        "app-foundation",
+        "approval-queue"
+      ],
+      "provenance": {
+        "origin": "original",
+        "licence": "same as this repository"
+      },
+      "variants": [
+        "default"
+      ],
+      "dom": "none: server side",
+      "accessibility": "not applicable"
+    }
+  ],
+  "not_yet_built": [
+    "multi-step form",
+    "settings sections",
+    "record detail header",
+    "notification center redesign",
+    "role and permission matrix",
+    "product card grid",
+    "status tracker"
+  ]
+}

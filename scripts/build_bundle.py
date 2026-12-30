@@ -40,6 +40,8 @@ SECTIONS = [
     ("references/25-factory-integration.md", "Factory integration"),
     ("references/26-alpha-acceptance.md", "Alpha acceptance"),
     ("references/27-alpha-stabilization.md", "Alpha stabilization findings"),
+    ("references/28-standard-tier.md", "Northgate standard tier"),
+    ("references/29-composed-banking-verification.md", "Composed banking verification"),
 ]
 
 TEMPLATE_FILES = [
@@ -83,6 +85,7 @@ SCHEMA_FILES = [
     "schemas/adjudications.schema.json",
     "schemas/deployment-record.schema.json",
     "schemas/module-registry.schema.json",
+    "schemas/app-manifest.schema.json",
 ]
 
 CATALOG_FILES = [

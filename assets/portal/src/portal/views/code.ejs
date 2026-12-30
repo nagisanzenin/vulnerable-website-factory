@@ -1,0 +1,12 @@
+<%- include('partials/head', { title: 'Enter your code' }) %>
+<section class="auth-card card">
+  <h1>Enter your code</h1>
+  <p class="text-muted">From your authenticator app, or a recovery code.</p>
+  <%- include('components/error', { message: error }) %>
+  <form class="stack" method="post" action="/sign-in/code">
+    <%- include('components/csrf') %>
+    <%- include('components/code', { label: 'Code', recovery: true }) %>
+    <button class="btn btn--primary" type="submit">Continue</button>
+  </form>
+</section>
+<%- include('partials/foot') %>

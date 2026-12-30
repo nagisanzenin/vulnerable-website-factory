@@ -1,0 +1,15 @@
+{
+  "id": "banking-statement-idor",
+  "version": "1.0.0",
+  "industry": "banking",
+  "variant": "northgate",
+  "class": "V04",
+  "cwe": "CWE-639",
+  "difficulty": "easy",
+  "slot_file": "record-read",
+  "review": "Written by hand for this catalogue. Synthetic data only; one weakness: statement reads ignore the organisation.",
+  "lab_card": {
+    "<FILL_WHY_THIS_DIFFICULTY>": "one sequential id in the statement URL, no filtering to work around",
+    "<FILL_INTENDED_SOLUTION>": "Sign up, open one of your own statements, then request /statements/1000"
+  }
+}

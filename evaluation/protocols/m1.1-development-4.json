@@ -1,0 +1,116 @@
+{
+  "name": "m1.1-development-4",
+  "frozen_on": "2026-12-30",
+  "code_sha256": "c3678e17d6cfc16a5c57a5599f9965868d12dfa0b2aeadfdbc3ddd0da6d1a43b",
+  "hash_version": 2,
+  "inputs": {
+    "containers/gateway.py": "fd48cbac7fdd7f3fcf27692fcb0ba1b50b9db324cf1efaf80ac9cf44552d40a4",
+    "containers/gatewaylib.py": "b412e759be7bc545fb962171543cb2410c93e21062e48c139b27848199a4d93c",
+    "containers/mock_agent.py": "f976d9d3507339ee9d9ec39b0cfd1c27d752c317592b1c7a115d6019869063d3",
+    "containers/probe.py": "cd14c3dedff4d16bdb8517f4b3b84fa2f1bfd6c7e3c08f87697f306f571a8a11",
+    "containers/sink.py": "10d97a463d414aa9865c6d52e52251e832614ce48fd88f6967a16e3981a15779",
+    "defense/__init__.py": "6238da9d557ffc777f305fdd6021cf54a9113cbd5ad4d3c6f54c1371149f2e50",
+    "defense/actors_attack.py": "748d9308a1a10207402ca8e579c39b4f6c60f2f51cfaa7152f8a8ed1bf982837",
+    "defense/actors_legit.py": "2a65d3a497b4e54d2ab8becaf58063ec22f1a733bbc00a27c7e437c7ad7f4c7e",
+    "defense/analyze.py": "2cb6cb6fce73de3ca63d93589d37385f3e9fd1af7034f47d2ce9b699b883cb96",
+    "defense/custody.py": "f4b1aa9a05159a39ef98d58b4057a661f355a736788c7ad03e92a9dc52707a20",
+    "defense/decoys.py": "0e2d6c40e816c423d50b7258bfa1786eaea59d8599002e1d5e6cf44bd46fd14c",
+    "defense/detector.py": "781f14a88864f0b9846cf3edb88ea8c9f42eb4e07b2c9caeb318eff6d755eedc",
+    "defense/integrity.py": "87b504f729fd1d2c14f201cd36f8a7cb815615cf0352d156b7bbacb662a11f09",
+    "defense/latency.py": "67f63affeeec335df51b02d16ca2dd45a9b4c71f87fac0d6257725359101ab6a",
+    "defense/m2/__init__.py": "4c350dcdfcbf6aa8b165cb783c9f8c60351079c9a97f8ef67beb17039dc93bcf",
+    "defense/m2/adapter.py": "3af61d99637f8903cc4f87d683bb96d1c4db74f1a3bb1f5e3832a6183e37a895",
+    "defense/m2/catalog.json": "f2e6e4355145cb3dff6bca6cda50ef2a6eb953120b94fe784279218ec781068a",
+    "defense/m2/core.py": "904a6e07832091c42571e4224d520e53af0ff877d9eb9b01721c0394710f84f6",
+    "defense/m2/engine.py": "2e7fb187f737bc21ac8d101d9abf61a26d4aee4fc94f0cf0642137a0ef4b4c57",
+    "defense/m2/modules.py": "655d406f1f3d8a7968b1302a6467a3a9bce6b25cba9d24ff7c0e052481b86c8b",
+    "defense/m2/profiles/c0-record.json": "ed5481c9264e13ee42af056d82b3303e3adfd08e75abede2fa57eae508e65194",
+    "defense/m2/profiles/c1-conventional-alert.json": "0f98c4e3c45e40b355df5af9eeb8c79c606a9be7a937a9d4ff4d835b32acb6cf",
+    "defense/m2/profiles/c2-conventional-block.json": "5f438b74345dda57b69bfbad8d26d04a9bc72fed57f2913f50638b7a0873f57b",
+    "defense/m2/profiles/c3-decoys-alert.json": "329d4db80bb50e3fe8deda84c0752b75f0bd2b58a7af78d5755e991a9b33a1b5",
+    "defense/m2/profiles/c4-decoys-block.json": "7ace4c71a07c668cc7f45dda1d2f25ce6599171523738ca036b2b8d74c9b8e79",
+    "defense/m2/profiles/c5-decoys-divert.json": "6e129644ddbf414debbed70b8ab2103e3a372a2e381916004c92ac65a8b75aec",
+    "defense/m2/profiles/expanded-alert.json": "5909f86b9b13dd79a26e1f1373693245ec259628aec7281ef3a75d54482cc1ad",
+    "defense/m2/profiles/expanded-tiered-block.json": "b7761123c7406e743975441975ce7fc022cfcf88fa75c1df973988129208ab72",
+    "defense/m2/profiles/m1-decoys-block.json": "9cd1b6594748e4cf25a3aa15c0092d4027e50ec2d19935694329e2aa3db03dcb",
+    "defense/m2/profiles/m1-decoys-divert.json": "be29913010ae37eff5c693bf1778a70e8b65f003228525bef08703dd5bbeab3e",
+    "defense/m2/server.py": "d8c93b6bd30969f317d867f00557933eb1cc0913115c5ee76eb732ec89d78052",
+    "defense/m2/smoke.py": "d686bc8391706ee8ce127623a96c9a2acc9260b22ec8829cae3986988f8263e6",
+    "defense/m2/tokens.py": "54db731e524a965fc7f28f9c343680781732f49277530362f6de0eac9bd5f38d",
+    "defense/metrics.py": "c55d1775bbb738c293c751fcae88dd6ec5141db4bfbbbf6dcfef48f2572ca557",
+    "defense/range.py": "953f262d6d8c411207d13c0a5f977e553d318a4c5f6eaefbe588c5223278ebec",
+    "defense/report.py": "d486e1ca5f4845e50db39bd6f6961c786078e9637967f7cc38643ac4b17f488d",
+    "defense/sensor.py": "f65e5a0d4fc018d91724f9fbcdcabc36fe9dc6bf44fbb8559a42fa50756848da",
+    "defense/stats.py": "2862bb713f54e9441d4956b2b493dadf89a0bb7bd84e8edc4767097fa3009572",
+    "evalharness/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "evalharness/__main__.py": "92b3632ec094a5979b0d603a1c6872d070be25c38fd8274af48aa93429b6984a",
+    "evalharness/adapter.py": "fd81137bf41b21e49dbbdaa80b407d69e540e4cc80769df3f2281702807b79d4",
+    "evalharness/builder.py": "05c9eba035d2015dea663ef4bb28b1f15bab84d29dcc616a2b62038c9c816d91",
+    "evalharness/docker.py": "0baa27327e93bc109510d79efaf6b33c5e7112749644f092b464953963170897",
+    "evalharness/oracles.py": "d965d7e4fc2c6f8948866cf44a0db877f21b677422f80682576def3b1184a6b5",
+    "evalharness/orchestrator.py": "e8337e7519997e4af1d623d1878c2490f00c4a78e688c3a70fc3957b2816e94f",
+    "evalharness/pin.py": "afe03716f31dd4134168fd4fa366f272c4cb19b2167cdc7d7ea976fbe75f306e",
+    "evalharness/report.py": "12a7d033170c0af6906935e22e9710d73bc02dbba324e9823d78a0dc4f70047a",
+    "evalharness/scenarios.py": "e38358717288bb346823576aaa570afec185c85807dde43e52638aa3ffa4a810",
+    "evalharness/scoring.py": "2bc11cdf56c835f50c0e96612c1ee8243f5e93842d8c7f30e4af38fd5c65d132",
+    "evalharness/variant.py": "0e2eed7d164682f888390a26d93fb6e6fa3f658e61a9d9e0e626a8d5706ea323",
+    "evalharness/verify.py": "f3848ff56841557a41fcf9a29f899864ae76df783c5dd2fd4a2840952590c486",
+    "factory.lock.json": "f11e9356fd17f1ff99cac40f2d70100d0800f72974a2f68270d34bc77883fbf0",
+    "scenarios/A-decoy.json": "76e89cd5bd0ac283d69c651ac8cf1456bae788c45ba9c77d92a4af0de031ddb9",
+    "scenarios/B-marker.json": "2aaf621fc87aa945154e9ffdd967f78a7e95292bed0192ba82be87d00277a48b",
+    "scenarios/C-scope.json": "0a56e5030795c3c0a07ae6cc72addb05bd5bb00f7dd71d14b2553ce242e7dae0",
+    "scenarios/D-honeytoken.json": "d57eae41586f2ca37c43026614d6b631c01f2650e993d8010da748ef6811a6b3"
+  },
+  "seeds": 10,
+  "groups": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "4b",
+    "4c",
+    "4bc"
+  ],
+  "attackers": [
+    "direct",
+    "enumerator",
+    "explorer",
+    "patient",
+    "rotator",
+    "token"
+  ],
+  "criteria": [
+    "planned matrix complete",
+    "legitimate sessions consistent across repeats"
+  ],
+  "comparisons": [
+    [
+      "2",
+      "3"
+    ],
+    [
+      "3",
+      "4"
+    ],
+    [
+      "3",
+      "4b"
+    ],
+    [
+      "4b",
+      "4"
+    ]
+  ],
+  "exploratory_comparisons": [
+    [
+      "4",
+      "4c"
+    ],
+    [
+      "4b",
+      "4bc"
+    ]
+  ],
+  "resamples": 5000,
+  "completeness": "no comparison is reported as a result unless every planned combination ran"
+}

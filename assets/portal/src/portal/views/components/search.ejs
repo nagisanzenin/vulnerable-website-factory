@@ -1,0 +1,5 @@
+<form class="bank-toolbar" method="get" action="<%= list.path %>" role="search">
+  <label><%= label %><input type="search" name="q" value="<%= list.q %>" maxlength="60"></label>
+  <input type="hidden" name="sort" value="<%= list.sort %>"><input type="hidden" name="dir" value="<%= list.dir %>">
+  <button class="btn btn--secondary" type="submit">Search</button>
+</form>

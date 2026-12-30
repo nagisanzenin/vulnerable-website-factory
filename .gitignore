@@ -5,3 +5,4 @@ runs/
 .factory/
 coverage/registry.json
 .venv/
+tests/ui/node_modules/

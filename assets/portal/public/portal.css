@@ -1,0 +1,76 @@
+/* Northgate identity: deep harbour navy, a warm gate-amber marker and calm paper surfaces.
+   Layered over the chassis banking stylesheet; no inline styles, no external assets. */
+body.family-banking.portal {
+  --bank-ink: #172033;
+  --bank-rule: #d9dfe8;
+  --bank-accent: #173a6a;
+  --bank-accent-soft: #e8eef8;
+  --gate: #b26a00;
+  --paper: #f5f6f9;
+  background: var(--paper);
+  font-size: 15px;
+  line-height: 1.5;
+}
+body.family-banking.portal .topbar { position: static; height: auto; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 3px solid var(--gate); padding: 8px 20px; }
+body.family-banking.portal .brand { font-size: 19px; color: var(--bank-accent); }
+body.family-banking.portal .brand__mark { background: var(--bank-accent); color: #fff; }
+body.family-banking.portal .topbar__nav { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+body.family-banking.portal .topbar__nav > a.portal-link { display: inline; }
+body.family-banking.portal .topbar__nav > a.portal-cta { display: inline-block; color: #fff; }
+.account-menu { position: relative; }
+.account-menu summary { cursor: pointer; padding: 6px 10px; border: 1px solid var(--bank-rule); border-radius: 6px; background: #fff; }
+.account-menu__role { color: #4d596b; font-size: 12px; }
+.account-menu ul { position: absolute; right: 0; z-index: 5; min-width: 220px; margin: 4px 0 0; padding: 6px; list-style: none; background: #fff; border: 1px solid var(--bank-rule); border-radius: 8px; box-shadow: 0 8px 24px rgba(23, 32, 51, 0.14); }
+.account-menu li a { display: block; padding: 8px 10px; }
+body.family-banking.portal .bank-shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); min-height: calc(100vh - 110px); }
+body.family-banking.portal .bank-rail { background: #10233f; border: 0; padding: 16px 12px; }
+.rail-group + .rail-group { margin-top: 18px; }
+.rail-group__title { margin: 0 0 4px; padding: 0 10px; color: #e3b56a; font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase; }
+body.family-banking.portal .bank-rail a { color: #e6ecf6; border-radius: 6px; padding: 8px 10px; }
+body.family-banking.portal .bank-rail a:hover { background: #1c355b; }
+body.family-banking.portal .bank-rail a[aria-current="page"] { background: #fff; color: var(--bank-accent); box-shadow: inset 3px 0 0 var(--gate); }
+body.family-banking.portal a:focus-visible, body.family-banking.portal summary:focus-visible, body.family-banking.portal button:focus-visible, body.family-banking.portal input:focus-visible, body.family-banking.portal select:focus-visible, body.family-banking.portal textarea:focus-visible { outline: 3px solid var(--gate); outline-offset: 2px; }
+body.family-banking.portal .bank-main { background: var(--paper); padding: 20px 28px 40px; min-width: 0; overflow-wrap: anywhere; }
+.crumbs ol { display: flex; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; color: #4d596b; font-size: 12px; }
+.crumbs li + li::before { content: "/"; margin-right: 8px; }
+body.family-banking.portal h1 { font-size: 28px; letter-spacing: -0.01em; }
+body.family-banking.portal h2 { font-size: 17px; margin: 0 0 8px; }
+.panel, body.family-banking.portal .bank-chart { background: #fff; border: 1px solid var(--bank-rule); border-radius: 10px; padding: 18px; margin: 0 0 16px; }
+.panel--narrow { max-width: 520px; }
+.panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; align-items: start; }
+.cards, .steps { list-style: none; margin: 0; padding: 0; max-width: 640px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; list-style: none; margin: 0 0 18px; padding: 0; }
+.stats li { background: #fff; border: 1px solid var(--bank-rule); border-top: 3px solid var(--bank-accent); border-radius: 8px; padding: 12px 14px; }
+.stats span { display: block; color: #4d596b; font-size: 12px; }
+.stats strong { font-size: 24px; font-variant-numeric: tabular-nums; }
+body.family-banking.portal table.bank-table { background: #fff; border: 1px solid var(--bank-rule); margin-bottom: 12px; }
+body.family-banking.portal table.bank-table th { color: #3d485a; background: #eef1f6; }
+body.family-banking.portal .bank-metrics { border-radius: 8px; overflow: hidden; }
+.chip { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--bank-accent-soft); color: #132f56; font-size: 12px; font-weight: 600; }
+.chip--frozen, .chip--suspended, .chip--rejected, .chip--to-do, .chip--unverified, .chip--off { background: #fdf0dc; color: #7a4600; }
+.chip--verified, .chip--done, .chip--active, .chip--settled, .chip--on { background: #e2f3e8; color: #14532d; }
+.meta, .thread__meta { color: #4d596b; font-size: 12px; }
+.thread { list-style: none; margin: 0 0 16px; padding: 0; max-width: 640px; }
+.thread__item { background: #fff; border: 1px solid var(--bank-rule); border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; }
+.thread__item--staff { border-left: 4px solid var(--gate); }
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline li { border-left: 2px solid var(--bank-rule); padding: 4px 0 4px 12px; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.confirm summary { cursor: pointer; color: var(--bank-accent); font-weight: 600; }
+.confirm form { margin-top: 8px; }
+.empty { border: 1px dashed #b9c3d2; border-radius: 10px; padding: 20px; color: #4d596b; background: #fff; margin-bottom: 16px; }
+.codes { columns: 2; padding-left: 18px; }
+.secret, .input--code { font-size: 18px; letter-spacing: 0.08em; }
+@media (max-width: 760px) {
+  body.family-banking.portal .bank-shell { display: block; }
+  body.family-banking.portal .bank-rail { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .rail-group + .rail-group { margin-top: 0; }
+  .rail-group { display: flex; flex-wrap: wrap; align-items: center; }
+  .rail-group__title { width: 100%; }
+  body.family-banking.portal .bank-main { padding: 16px 12px 32px; }
+  body.family-banking.portal table.bank-table { font-size: 12px; table-layout: auto; }
+  body.family-banking.portal table.bank-table th, body.family-banking.portal table.bank-table td { padding: 5px 4px; }
+  body.family-banking.portal .bank-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .account-menu__role { display: none; }
+}
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

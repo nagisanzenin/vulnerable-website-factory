@@ -1,0 +1,25 @@
+<%- include('partials/head', { title: 'Support' }) %>
+<%- include('components/header', { heading: 'Support', lead: 'Questions for the ' + brand.product + ' operations team.' }) %>
+<% if (notice) { %><p class="alert alert--warning" role="status"><%= notice %></p><% } %>
+<%- include('components/search', { list, label: 'Subject or status' }) %>
+<% if (!list.rows.length) { %>
+  <%- include('components/empty', { text: 'No cases yet.' }) %>
+<% } else { %>
+  <table class="bank-table">
+    <thead><tr><%- include('components/sort', { list, key: 'opened', label: 'Opened' }) %><%- include('components/sort', { list, key: 'subject', label: 'Subject' }) %><%- include('components/sort', { list, key: 'status', label: 'Status' }) %></tr></thead>
+    <tbody><% list.rows.forEach(function (row) { %>
+      <tr><td><time><%= row.opened_at %></time></td><td><a href="/support/<%= row.id %>"><%= row.subject %></a></td><td><%- include('components/badge', { value: row.status }) %></td></tr>
+    <% }) %></tbody>
+  </table>
+  <%- include('components/pager', { list }) %>
+<% } %>
+<section class="panel panel--narrow" aria-labelledby="new-title">
+  <h2 id="new-title">Open a case</h2>
+  <form class="stack" method="post" action="/support">
+    <%- include('components/csrf') %>
+    <div class="field"><label for="subject">Subject</label><input class="input" id="subject" name="subject" maxlength="80" required></div>
+    <div class="field"><label for="body">What happened?</label><textarea class="input" id="body" name="body" rows="4" maxlength="1000" required></textarea></div>
+    <button class="btn btn--primary" type="submit">Open case</button>
+  </form>
+</section>
+<%- include('partials/foot') %>

@@ -1,0 +1,35 @@
+{
+ "name": "m1-decoys-divert",
+ "adapter": "quillmark@1",
+ "mode": "divert",
+ "modules": [
+  {
+   "id": "detect.pattern",
+   "version": "1.0.0"
+  },
+  {
+   "id": "detect.signin",
+   "version": "1.0.0"
+  },
+  {
+   "id": "decoy.portal",
+   "version": "1.0.0"
+  },
+  {
+   "id": "token.credential",
+   "version": "1.0.0"
+  },
+  {
+   "id": "decoy.admin",
+   "version": "1.0.0"
+  },
+  {
+   "id": "decoy.record",
+   "version": "1.0.0"
+  },
+  {
+   "id": "honeypot.replica",
+   "version": "1.0.0"
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+{
+  "organisation": "Summit Outdoor Operations",
+  "staff": [
+    {"email": "support@summit.example", "name": "Jordan Ash", "role": "agent"},
+    {"email": "admin@summit.example", "name": "Sam Reed", "role": "admin"},
+    {"email": "auditor@summit.example", "name": "Alex Moor", "role": "auditor"}
+  ],
+  "roles": [
+    {"name": "owner", "label": "Customer", "kind": "customer", "permissions": []},
+    {"name": "agent", "label": "Support agent", "kind": "staff", "permissions": ["support.read", "support.reply"]},
+    {"name": "admin", "label": "Administrator", "kind": "staff", "permissions": ["support.read", "users.manage", "audit.read"]},
+    {"name": "auditor", "label": "Auditor", "kind": "staff", "permissions": ["support.read", "audit.read"]}
+  ],
+  "authorization": {"tenant_isolation": true, "route_roles": true},
+  "authentication": ["recovery", "mfa", "sessions"],
+  "administration": ["users", "audit-log"],
+  "audit": {"events": ["password-changed", "mfa-changed", "user-administration", "case-closed"]}
+}

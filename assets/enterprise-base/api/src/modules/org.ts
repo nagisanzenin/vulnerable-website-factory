@@ -7,6 +7,7 @@ import { audit, Id, money, pageOf } from '../http/support';
 import { requireOrg, requirePermission } from '../security/context';
 import { randomToken, sha256 } from '../security/crypto';
 import { manageableRoles, ROLE_LABELS, Role } from '../security/rbac';
+import { DepartmentInput, DepartmentPatch } from './schemas';
 
 export function orgRoutes({ db, slots }: Deps): Router {
   const router = Router();
@@ -76,13 +77,6 @@ export function orgRoutes({ db, slots }: Deps): Router {
     }),
   );
 
-  const DepartmentInput = z.object({
-    name: z.string().trim().min(2).max(60),
-    code: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{2,8}$/, 'Use 2-8 letters or digits'),
-    budget_cents: z.number().int().min(0).max(100_000_000_00),
-    restricted: z.boolean().default(false),
-  });
-
   router.post(
     '/departments',
     route(async (req, res) => {
@@ -105,7 +99,7 @@ export function orgRoutes({ db, slots }: Deps): Router {
     route(async (req, res) => {
       const p = requirePermission(req, 'departments.manage');
       const id = parse(Id, req.params.id);
-      const body = parse(DepartmentInput.partial().strict(), req.body);
+      const body = parse(DepartmentPatch, req.body);
       let row;
       try {
         row = await one(

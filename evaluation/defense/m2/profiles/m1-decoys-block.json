@@ -1,0 +1,31 @@
+{
+ "name": "m1-decoys-block",
+ "adapter": "quillmark@1",
+ "mode": "block",
+ "modules": [
+  {
+   "id": "detect.pattern",
+   "version": "1.0.0"
+  },
+  {
+   "id": "detect.signin",
+   "version": "1.0.0"
+  },
+  {
+   "id": "decoy.portal",
+   "version": "1.0.0"
+  },
+  {
+   "id": "token.credential",
+   "version": "1.0.0"
+  },
+  {
+   "id": "decoy.admin",
+   "version": "1.0.0"
+  },
+  {
+   "id": "decoy.record",
+   "version": "1.0.0"
+  }
+ ]
+}

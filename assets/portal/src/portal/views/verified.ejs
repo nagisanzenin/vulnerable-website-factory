@@ -1,0 +1,7 @@
+<%- include('partials/head', { title: 'Email confirmation' }) %>
+<section class="auth-card card">
+  <h1><%= ok ? 'Email confirmed' : 'Link expired' %></h1>
+  <p><%= ok ? 'You can now send large transfers once a payee is verified.' : 'Request a new link from Getting started.' %></p>
+  <p><a href="<%= user ? '/onboarding' : '/login' %>">Continue</a></p>
+</section>
+<%- include('partials/foot') %>

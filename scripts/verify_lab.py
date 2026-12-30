@@ -227,6 +227,7 @@ def verify(lab: Path, *, keep: bool = False, quiet_build: bool = True) -> dict:
                         return result
                 result["build_seconds"] = round(time.monotonic() - started, 1)
 
+                oracle_started = time.monotonic()
                 for variant, expect in variants:
                     image = f"vwf-verify-{slug}-{run_id}:{variant}"
                     name = f"vwf-verify-{slug}-{run_id}-{variant}"
@@ -315,6 +316,7 @@ def verify(lab: Path, *, keep: bool = False, quiet_build: bool = True) -> dict:
                     except (OSError, subprocess.SubprocessError):
                         pass
 
+                result["oracle_seconds"] = round(time.monotonic() - oracle_started, 1)
                 result["passed"] = all(
                     p["oracle_passed"] and p["logs_flag_free"] for p in result["passes"].values()
                 )

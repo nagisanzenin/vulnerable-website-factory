@@ -1,0 +1,6 @@
+{
+  "factory_source": "..",
+  "commit": "7ddde628ab1b001a1ba55d4931ff3bd4bf173d92",
+  "base_lab": "examples/ledgerly-idor",
+  "python_image": "python@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76"
+}

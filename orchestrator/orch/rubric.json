@@ -1,0 +1,391 @@
+{
+ "version": 2,
+ "note": "spec rules read the specification; checks are names that must all pass in a recorded gate run. Neither is independent verification. A recorded run applies to the commit it ran on: the portal evidence is for e27d2f0, not for later code.",
+ "tiers": [
+  "standard",
+  "advanced",
+  "enterprise"
+ ],
+ "criteria": [
+  {
+   "id": "pages-standard",
+   "area": "pages",
+   "tier": "standard",
+   "title": "At least 8 distinct pages, and they load",
+   "spec": {
+    "min": [
+     "pages",
+     8
+    ]
+   },
+   "checks": [
+    " loads$",
+    " raises no error"
+   ],
+   "provided_by": "factory chassis"
+  },
+  {
+   "id": "sign-in",
+   "area": "authentication",
+   "tier": "standard",
+   "title": "Sign-up, sign-in and sign-out with protected cookies",
+   "spec": {
+    "has": [
+     "modules",
+     "auth"
+    ]
+   },
+   "checks": [
+    "^the session cookie is HttpOnly and SameSite=Lax$",
+    "^a refused sign-in creates no session"
+   ],
+   "provided_by": "factory chassis"
+  },
+  {
+   "id": "isolation",
+   "area": "authorization",
+   "tier": "standard",
+   "title": "One customer cannot read another's records",
+   "spec": {
+    "has": [
+     "authorization",
+     "tenant_isolation"
+    ]
+   },
+   "checks": [
+    "^another customer cannot "
+   ],
+   "provided_by": "factory chassis"
+  },
+  {
+   "id": "workflow",
+   "area": "workflows",
+   "tier": "standard",
+   "title": "At least one stateful business workflow that refuses invalid transitions",
+   "spec": {
+    "min": [
+     "workflows",
+     1
+    ]
+   },
+   "checks": [
+    "^a closed case takes no reply$",
+    "^customer sees the reply$"
+   ],
+   "provided_by": "chassis lifecycle and scheduling; factory-modernization m4/shared-application-foundation assets/portal/src/portal/support.js (shared)"
+  },
+  {
+   "id": "synthetic-data",
+   "area": "data",
+   "tier": "standard",
+   "title": "Synthetic data that is internally consistent",
+   "spec": {
+    "any": [
+     [
+      "has",
+      [
+       "data",
+       "synthetic"
+      ]
+     ],
+     [
+      "set",
+      [
+       "dataset"
+      ]
+     ]
+    ]
+   },
+   "checks": [
+    "^account balance equals the sum of its ledger$"
+   ],
+   "provided_by": "factory chassis"
+  },
+  {
+   "id": "usability",
+   "area": "usability",
+   "tier": "standard",
+   "title": "Fits a narrow screen with no automated accessibility violation",
+   "spec": null,
+   "checks": [
+    " fits 390px$",
+    " has no accessibility violation"
+   ],
+   "provided_by": "assets/design-kit"
+  },
+  {
+   "id": "pages-advanced",
+   "area": "pages",
+   "tier": "advanced",
+   "title": "At least 18 distinct pages, and they load",
+   "spec": {
+    "min": [
+     "pages",
+     18
+    ]
+   },
+   "checks": [
+    " loads$",
+    " raises no error"
+   ],
+   "provided_by": "factory-modernization e27d2f0 assets/portal/"
+  },
+  {
+   "id": "roles",
+   "area": "authorization",
+   "tier": "advanced",
+   "title": "Three or more roles, each limited to its own areas",
+   "spec": {
+    "min": [
+     "roles",
+     3
+    ]
+   },
+   "checks": [
+    "^customer cannot open /staff",
+    "^officer cannot open /admin",
+    "^officer can open /staff",
+    "^administrator can open /admin"
+   ],
+   "provided_by": "factory-modernization m4/shared-application-foundation assets/portal/src/portal/roles.js, foundation.js (shared)"
+  },
+  {
+   "id": "server-authorization",
+   "area": "authorization",
+   "tier": "advanced",
+   "title": "Every route states its roles and the server enforces them",
+   "spec": {
+    "has": [
+     "authorization",
+     "route_roles"
+    ]
+   },
+   "checks": [
+    "^anonymous .* goes to sign-in$",
+    "^customer cannot open ",
+    "^officer cannot open customer route ",
+    "^a customer cannot be made staff$"
+   ],
+   "provided_by": "factory-modernization m4/shared-application-foundation assets/portal/src/portal/foundation.js (shared)"
+  },
+  {
+   "id": "workflows-advanced",
+   "area": "workflows",
+   "tier": "advanced",
+   "title": "Three or more business workflows",
+   "spec": {
+    "min": [
+     "workflows",
+     3
+    ]
+   },
+   "checks": [
+    "^officer approval settles it$",
+    "^payee becomes verified$",
+    "^release restores sending$",
+    "^customer sees the reply$"
+   ],
+   "provided_by": "factory-modernization e27d2f0 assets/portal/"
+  },
+  {
+   "id": "separation-of-duties",
+   "area": "workflows",
+   "tier": "advanced",
+   "title": "A second role approves; nobody approves their own request",
+   "spec": {
+    "approval": true
+   },
+   "checks": [
+    "^customer cannot approve it$",
+    "^administrator cannot approve it$",
+    "^officer approval settles it$",
+    "^an approved transfer cannot be approved twice$"
+   ],
+   "provided_by": "factory-modernization m4/shared-application-foundation assets/portal/src/portal/workflows.js, staff.js (banking only)"
+  },
+  {
+   "id": "user-admin",
+   "area": "administration",
+   "tier": "advanced",
+   "title": "Administrators manage users, and suspension takes effect",
+   "spec": {
+    "has": [
+     "administration",
+     "users"
+    ]
+   },
+   "checks": [
+    "^suspension ends sessions$",
+    "^officer cannot suspend$",
+    "^a suspended user cannot get in$"
+   ],
+   "provided_by": "factory-modernization m4/shared-application-foundation assets/portal/src/portal/admin.js (shared)"
+  },
+  {
+   "id": "audit-log",
+   "area": "audit",
+   "tier": "advanced",
+   "title": "Staff and account actions are logged without secrets",
+   "spec": {
+    "has": [
+     "administration",
+     "audit-log"
+    ]
+   },
+   "checks": [
+    "^actions are in the audit log$",
+    "^audit log holds no secrets$"
+   ],
+   "provided_by": "factory-modernization m4/shared-application-foundation assets/portal/src/portal/admin.js, lib.js, schema.js (shared)"
+  },
+  {
+   "id": "account-recovery",
+   "area": "authentication",
+   "tier": "advanced",
+   "title": "Single-use password recovery that ends sessions",
+   "spec": {
+    "has": [
+     "authentication",
+     "recovery"
+    ]
+   },
+   "checks": [
+    "^recovery answers the same",
+    "^a reset link works once$",
+    "^reset ends existing sessions$"
+   ],
+   "provided_by": "factory-modernization m4/shared-application-foundation assets/portal/src/portal/identity.js (shared)"
+  },
+  {
+   "id": "second-factor",
+   "area": "authentication",
+   "tier": "advanced",
+   "title": "Second factor with one-time codes",
+   "spec": {
+    "has": [
+     "authentication",
+     "mfa"
+    ]
+   },
+   "checks": [
+    "^password alone stops at the code step$",
+    "^an authenticator code works once$",
+    "^a recovery code works once$"
+   ],
+   "provided_by": "factory-modernization m4/shared-application-foundation assets/portal/src/portal/identity.js (shared)"
+  },
+  {
+   "id": "session-control",
+   "area": "authentication",
+   "tier": "advanced",
+   "title": "A user can list and end sessions",
+   "spec": {
+    "has": [
+     "authentication",
+     "sessions"
+    ]
+   },
+   "checks": [
+    "^an ended session is signed out$",
+    "^another user cannot end them$"
+   ],
+   "provided_by": "factory-modernization m4/shared-application-foundation assets/portal/src/portal/identity.js (shared)"
+  },
+  {
+   "id": "cross-site",
+   "area": "authorization",
+   "tier": "advanced",
+   "title": "State changes from another origin are refused",
+   "spec": null,
+   "checks": [
+    "^portal form without a token is refused$",
+    " refuses \\{'Sec-Fetch-Site': 'cross-site'\\}$"
+   ],
+   "provided_by": "vwf-chassis:2 as changed in e27d2f0"
+  },
+  {
+   "id": "usability-advanced",
+   "area": "usability",
+   "tier": "advanced",
+   "title": "Keyboard operation is exercised",
+   "spec": null,
+   "checks": [
+    "^a case can be opened with the keyboard$"
+   ],
+   "provided_by": "factory-modernization e27d2f0 assets/portal/"
+  },
+  {
+   "id": "pages-enterprise",
+   "area": "pages",
+   "tier": "enterprise",
+   "title": "At least 25 distinct pages, and they load",
+   "spec": {
+    "min": [
+     "pages",
+     25
+    ]
+   },
+   "checks": [
+    " loads$",
+    " raises no error"
+   ],
+   "provided_by": "factory-modernization e27d2f0 assets/portal/"
+  },
+  {
+   "id": "role-management",
+   "area": "administration",
+   "tier": "enterprise",
+   "title": "Administrators define roles and permissions",
+   "spec": {
+    "has": [
+     "administration",
+     "roles-and-permissions"
+    ]
+   },
+   "checks": [],
+   "provided_by": ""
+  },
+  {
+   "id": "member-invitations",
+   "area": "administration",
+   "tier": "enterprise",
+   "title": "Organisations invite and remove members",
+   "spec": {
+    "has": [
+     "administration",
+     "member-invitations"
+    ]
+   },
+   "checks": [],
+   "provided_by": "assets/enterprise-base has invitations on a different stack"
+  },
+  {
+   "id": "audit-export",
+   "area": "audit",
+   "tier": "enterprise",
+   "title": "The audit log records sign-in failures and can be exported",
+   "spec": {
+    "has": [
+     "administration",
+     "audit-export"
+    ]
+   },
+   "checks": [],
+   "provided_by": ""
+  },
+  {
+   "id": "persistence",
+   "area": "data",
+   "tier": "enterprise",
+   "title": "Data survives a restart",
+   "spec": {
+    "has": [
+     "data",
+     "persistent"
+    ]
+   },
+   "checks": [],
+   "provided_by": ""
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+<%- include('partials/head', { title: 'Getting started' }) %>
+<%- include('components/header', { heading: 'Getting started', lead: 'Two steps protect your workspace.' }) %>
+<ol class="steps">
+  <li class="panel">
+    <h2>Confirm your email <%- include('components/badge', { value: verified ? 'done' : 'to do' }) %></h2>
+    <p><%= emailReason %></p>
+    <% if (!verified) { %>
+      <form method="post" action="/onboarding/verify"><%- include('components/csrf') %><button class="btn btn--primary" type="submit">Send confirmation link</button></form>
+    <% } %>
+  </li>
+  <li class="panel">
+    <h2>Add a second sign-in step <%- include('components/badge', { value: mfa ? 'done' : 'optional' }) %></h2>
+    <p>Use an authenticator app when you sign in.</p>
+    <a href="/security">Open security settings</a>
+  </li>
+</ol>
+<%- include('partials/foot') %>

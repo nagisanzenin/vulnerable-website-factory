@@ -1,0 +1,1 @@
+<th scope="col"<% if (list.sort === key) { %> aria-sort="<%= list.dir === 'asc' ? 'ascending' : 'descending' %>"<% } %><% if (locals.numeric) { %> class="numeric"<% } %>><a href="<%= list.path %>?q=<%= encodeURIComponent(list.q) %>&amp;sort=<%= key %>&amp;dir=<%= list.sort === key && list.dir === 'asc' ? 'desc' : 'asc' %>"><%= label %></a></th>

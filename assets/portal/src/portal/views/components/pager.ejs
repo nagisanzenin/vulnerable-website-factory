@@ -1,0 +1,6 @@
+<nav class="bank-pager" aria-label="Pages">
+  <% const base = list.path + '?q=' + encodeURIComponent(list.q) + '&sort=' + list.sort + '&dir=' + list.dir + '&page='; %>
+  <% if (list.page > 1) { %><a href="<%= base + (list.page - 1) %>">Previous</a><% } %>
+  <span>Page <%= list.page %> of <%= list.pages %> · <%= list.total %> total</span>
+  <% if (list.page < list.pages) { %><a href="<%= base + (list.page + 1) %>">Next</a><% } %>
+</nav>

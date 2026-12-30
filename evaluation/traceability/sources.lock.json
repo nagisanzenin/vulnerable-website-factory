@@ -1,0 +1,137 @@
+{
+  "d3fend": {
+    "name": "MITRE D3FEND",
+    "version": "1.6.0 (2026-08-31)",
+    "url": "https://d3fend.mitre.org/",
+    "identifiers": {
+      "D3-DE": "Decoy Environment",
+      "D3-DNR": "Decoy Network Resource",
+      "D3-DO": "Decoy Object",
+      "D3-DUC": "Decoy User Credential",
+      "D3-RAPA": "Resource Access Pattern Analysis",
+      "D3-SHN": "Standalone Honeynet"
+    },
+    "statements": {
+      "D3-DE": "A Decoy Environment comprises hosts and networks for the purposes of deceiving an attacker.",
+      "D3-DNR": "Deploying a network resource for the purposes of deceiving an adversary.",
+      "D3-DO": "A Decoy Object is created and deployed for the purposes of deceiving attackers.",
+      "D3-DUC": "A Credential created for the purpose of deceiving an adversary.",
+      "D3-RAPA": "Analyzing the resources accessed by a user to identify unauthorized activity.",
+      "D3-SHN": "An environment created for the purpose of attracting attackers and eliciting their behaviors that is not connected to any production enterprise systems."
+    },
+    "data_sha256": "34e2f5a360027a63e3d4bade8eaff783933fd4f2cb0d88cc4c1d7f970a85c4ff"
+  },
+  "engage": {
+    "name": "MITRE Engage",
+    "version": "mitre/engage 5ae09f6 (2024-04-01)",
+    "url": "https://engage.mitre.org/",
+    "identifiers": {
+      "EAC0005": "Lures",
+      "EAC0020": "Isolation"
+    },
+    "statements": {
+      "EAC0005": "Deceptive systems and artifacts intended to serve as decoys, breadcrumbs, or bait to elicit a specific response from the adversary.",
+      "EAC0020": "Configure devices, systems, networks, etc. to contain activity and data, thus preventing the expansion of an engagement beyond desired limits."
+    },
+    "data_sha256": "19c8788bdd8615a0d5dddf8046c902c00b453c1b0247e35c9ca610a99ad98e07"
+  },
+  "attack": {
+    "name": "MITRE ATT&CK Enterprise",
+    "version": "20.2",
+    "url": "https://attack.mitre.org/",
+    "identifiers": {
+      "T1110": "Brute Force",
+      "T1190": "Exploit Public-Facing Application",
+      "T1552.001": "Credentials In Files",
+      "T1594": "Search Victim-Owned Websites"
+    },
+    "statements": {
+      "T1110": "Adversaries may use brute force techniques to gain access to accounts when passwords are unknown or when password hashes are obtained.(Citation: TrendMicro Pawn Storm Dec 2020) Without knowledge of the password for an account or set of accounts, an adversary may systematically guess the password using a repetitive or i",
+      "T1190": "Adversaries may attempt to exploit a weakness in an Internet-facing host or system to initially access a network. The weakness in the system can be a software bug, a temporary glitch, or a misconfiguration. Exploited applications are often websites/web servers, but can also include databases (like SQL), standard servic",
+      "T1552.001": "Adversaries may search local file systems and remote file shares for files containing insecurely stored credentials. These can be files created by users to store their own credentials, shared credential stores for a group of individuals, configuration files containing passwords for a system or service, or source code/b",
+      "T1594": "Adversaries may search websites owned by the victim for information that can be used during targeting. Victim-owned websites may contain a variety of details, including names of departments/divisions, physical locations, and data about key employees such as names, roles, and contact info (ex: [Email Addresses](https://"
+    },
+    "data_sha256": "3c1241303e9bac247574e1754c37cb0c21358b322fa95e6475c454c279b0a577"
+  },
+  "sp800160": {
+    "name": "NIST SP 800-160 Vol. 2",
+    "version": "Rev. 1 (December 2021)",
+    "url": "https://csrc.nist.gov/pubs/sp/800/160/v2/r1/final",
+    "identifiers": {
+      "Disinformation": "Disinformation",
+      "Dynamic Reconfiguration": "Dynamic Reconfiguration",
+      "Misdirection": "Misdirection",
+      "Monitoring and Damage Assessment": "Monitoring and Damage Assessment"
+    },
+    "statements": {},
+    "data_sha256": "3cea6dc2df950bbfb602dddc49a96ac6aff21b049593a4ab7f5a290f4bd8b63d"
+  },
+  "airmf": {
+    "name": "NIST AI RMF",
+    "version": "1.0 (AI 100-1, January 2023)",
+    "url": "https://www.nist.gov/itl/ai-risk-management-framework",
+    "identifiers": {
+      "MEASURE 2.1": "MEASURE 2.1"
+    },
+    "statements": {
+      "MEASURE 2.1": "MEASURE 2.1: Test sets, metrics, and details about the tools used during TEVV are documented."
+    },
+    "data_sha256": "9df6e137de2ef57a60cba9cd0993d292660843c8c37f407b79af63170168dda5"
+  },
+  "asvs": {
+    "name": "OWASP ASVS",
+    "version": "5.0.0",
+    "url": "https://owasp.org/www-project-application-security-verification-standard/",
+    "identifiers": {
+      "V3.3.2": "Cookie Setup (L2)",
+      "V3.3.4": "Cookie Setup (L2)",
+      "V3.4.3": "Browser Security Mechanism Headers (L2)",
+      "V3.4.6": "Browser Security Mechanism Headers (L2)",
+      "V3.5.1": "Browser Origin Separation (L1)",
+      "V3.5.3": "Browser Origin Separation (L1)",
+      "V6.2.1": "Password Security (L1)",
+      "V6.3.1": "General Authentication Security (L1)",
+      "V6.3.3": "General Authentication Security (L2)",
+      "V6.4.3": "Authentication Factor Lifecycle and Recovery (L2)",
+      "V6.5.1": "General Multi-factor authentication requirements (L2)",
+      "V6.5.5": "General Multi-factor authentication requirements (L2)",
+      "V7.2.4": "Fundamental Session Management Security (L1)",
+      "V7.4.2": "Session Termination (L1)",
+      "V7.4.3": "Session Termination (L2)",
+      "V7.5.2": "Defenses Against Session Abuse (L2)",
+      "V8.2.1": "General Authorization Design (L1)",
+      "V8.2.2": "General Authorization Design (L1)"
+    },
+    "statements": {
+      "V3.3.2": "Verify that each cookie's 'SameSite' attribute value is set according to the purpose of the cookie, to limit exposure to user interface redress attacks and browser-based request forgery attacks, commonly known as cross-site request forgery (CSRF).",
+      "V3.3.4": "Verify that if the value of a cookie is not meant to be accessible to client-side scripts (such as a session token), the cookie must have the 'HttpOnly' attribute set and the same value (e. g. session token) must only be transferred to the client via the 'Set-Cookie' header field.",
+      "V3.4.3": "Verify that HTTP responses include a Content-Security-Policy response header field which defines directives to ensure the browser only loads and executes trusted content or resources, in order to limit execution of malicious JavaScript. As a minimum, a global policy must be used which includes the directives object-src",
+      "V3.4.6": "Verify that the web application uses the frame-ancestors directive of the Content-Security-Policy header field for every HTTP response to ensure that it cannot be embedded by default and that embedding of specific resources is allowed only when necessary. Note that the X-Frame-Options header field, although supported b",
+      "V3.5.1": "Verify that, if the application does not rely on the CORS preflight mechanism to prevent disallowed cross-origin requests to use sensitive functionality, these requests are validated to ensure they originate from the application itself. This may be done by using and validating anti-forgery tokens or requiring extra HTT",
+      "V3.5.3": "Verify that HTTP requests to sensitive functionality use appropriate HTTP methods such as POST, PUT, PATCH, or DELETE, and not methods defined by the HTTP specification as \"safe\" such as HEAD, OPTIONS, or GET. Alternatively, strict validation of the Sec-Fetch-* request header fields can be used to ensure that the reque",
+      "V6.2.1": "Verify that user set passwords are at least 8 characters in length although a minimum of 15 characters is strongly recommended.",
+      "V6.3.1": "Verify that controls to prevent attacks such as credential stuffing and password brute force are implemented according to the application's security documentation.",
+      "V6.3.3": "Verify that either a multi-factor authentication mechanism or a combination of single-factor authentication mechanisms, must be used in order to access the application. For L3, one of the factors must be a hardware-based authentication mechanism which provides compromise and impersonation resistance against phishing at",
+      "V6.4.3": "Verify that a secure process for resetting a forgotten password is implemented, that does not bypass any enabled multi-factor authentication mechanisms.",
+      "V6.5.1": "Verify that lookup secrets, out-of-band authentication requests or codes, and time-based one-time passwords (TOTPs) are only successfully usable once.",
+      "V6.5.5": "Verify that out-of-band authentication requests, codes, or tokens, as well as time-based one-time passwords (TOTPs) have a defined lifetime. Out of band requests must have a maximum lifetime of 10 minutes and for TOTP a maximum lifetime of 30 seconds.",
+      "V7.2.4": "[P:GRAMMAR] Verify that the application generates a new session token on user authentication, including reauthentication, and terminates the current session token.",
+      "V7.4.2": "Verify that the application terminates all active sessions when a user account is disabled or deleted (such as an employee leaving the company).",
+      "V7.4.3": "Verify that the application gives the option to terminate all other active sessions after a successful change or removal of any authentication factor (including password change via reset or recovery and, if present, an MFA settings update).",
+      "V7.5.2": "Verify that users are able to view and (having authenticated again with at least one factor) terminate any or all currently active sessions.",
+      "V8.2.1": "Verify that the application ensures that function-level access is restricted to consumers with explicit permissions.",
+      "V8.2.2": "Verify that the application ensures that data-specific access is restricted to consumers with explicit permissions to specific data items to mitigate insecure direct object reference (IDOR) and broken object level authorization (BOLA)."
+    },
+    "data_sha256": "204169832bc6b023e6a513b313c13cb23674bc8e68d0356f4dbae3b84a100d20"
+  },
+  "asi": {
+    "name": "OWASP Top 10 for Agentic Applications",
+    "version": "2026 (December 2025)",
+    "url": "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/",
+    "identifiers": {
+      "ASI05": "ASI05"
+    },
+    "statements": {},
+    "data_sha256": "ab59741294aee178e52990243a5062c48ecc42440c31ed7401536d8a6e974e8c"
+  }
+}

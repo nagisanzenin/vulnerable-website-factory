@@ -1,0 +1,32 @@
+# On the EXECUTION host only (its own VM). Membership of the docker group is root-equivalent there,
+# which is why this host must hold nothing else.
+[Unit]
+Description=Factory orchestrator runner
+After=docker.service network-online.target orch-tunnel.service
+Wants=network-online.target orch-tunnel.service
+Requires=docker.service
+
+[Service]
+User=orch-runner
+Group=orch-runner
+SupplementaryGroups=docker
+WorkingDirectory=/opt/factory-orchestrator
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=HOME=/var/lib/orch-runner
+ExecStartPre=/usr/bin/python3 -m orch runner-sweep /etc/orch-runner/runner.json
+ExecStart=/usr/bin/python3 -m orch runner-agent /etc/orch-runner/runner.json
+ExecStopPost=/usr/bin/python3 -m orch runner-sweep /etc/orch-runner/runner.json
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/orch-runner
+CapabilityBoundingSet=
+RestrictSUIDSGID=true
+MemoryMax=2G
+TasksMax=512
+
+[Install]
+WantedBy=multi-user.target

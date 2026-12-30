@@ -1,0 +1,14 @@
+{
+  "organisation": "Northgate Operations",
+  "roles": [
+    {"name": "owner", "label": "Customer", "kind": "customer", "permissions": []},
+    {"name": "officer", "label": "Operations officer", "kind": "staff",
+      "permissions": ["queue.read", "transfers.decide", "customers.read", "customers.freeze", "support.read", "support.reply"]},
+    {"name": "admin", "label": "Administrator", "kind": "staff",
+      "permissions": ["queue.read", "customers.read", "support.read", "users.manage", "audit.read"]}
+  ],
+  "staffAccounts": [
+    {"email": "officer@northgate.example", "name": "Robin Vale", "role": "officer"},
+    {"email": "admin@northgate.example", "name": "Ash Morgan", "role": "admin"}
+  ]
+}

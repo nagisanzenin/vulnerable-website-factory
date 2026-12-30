@@ -89,6 +89,8 @@ and stop conditions. Then load the files relevant to the current stage:
 | `25-factory-integration.md` | Standard, reference-variant and AI-composed generation in the factory |
 | `26-alpha-acceptance.md` | Internal alpha acceptance results, limitations and operating notes |
 | `27-alpha-stabilization.md` | Standard generation timings, custom presentation gap, and the proposed two-mode interface |
+| `28-standard-tier.md` | Northgate standard tier: accounts, staff workflows, ground-truth rules and limits |
+| `29-composed-banking-verification.md` | Composing the banking application from a specification, and its runtime verification runbook |
 
 ## Artifact and state model
 

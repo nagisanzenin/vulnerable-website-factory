@@ -1,0 +1,119 @@
+{
+  "status": "planned",
+  "spec": {
+    "purpose": "Business banking application with synthetic data.",
+    "identity": {
+      "product": "Northgate",
+      "tagline": "Business banking for growing teams",
+      "cookie": "northgate.sid",
+      "home": "/overview"
+    },
+    "branding": {
+      "theme": "finance",
+      "layout": "rail",
+      "mark": "N"
+    },
+    "modules": [
+      "auth",
+      "listing",
+      "chart",
+      "settings",
+      "activity",
+      "notifications",
+      "reports",
+      "accounts",
+      "payees",
+      "transfers",
+      "statements"
+    ],
+    "config": {
+      "listing": {
+        "page_size": 10
+      }
+    },
+    "workflow": {},
+    "dataset": {},
+    "dataset_requirements": [],
+    "acceptance": [
+      "Customers see only their own accounts.",
+      "A large transfer settles only after an officer approves it."
+    ],
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/overview",
+        "owner": "accounts"
+      }
+    ],
+    "navigation": [
+      {
+        "href": "/overview",
+        "label": "Overview"
+      }
+    ],
+    "roles": [
+      {
+        "name": "owner",
+        "label": "Customer",
+        "kind": "customer",
+        "permissions": []
+      },
+      {
+        "name": "officer",
+        "label": "Operations officer",
+        "kind": "staff",
+        "account_name": "Robin Vale",
+        "permissions": [
+          "queue.read",
+          "transfers.decide",
+          "customers.read",
+          "customers.freeze",
+          "support.read",
+          "support.reply"
+        ]
+      },
+      {
+        "name": "admin",
+        "label": "Administrator",
+        "kind": "staff",
+        "account_name": "Ash Morgan",
+        "permissions": [
+          "queue.read",
+          "customers.read",
+          "support.read",
+          "users.manage",
+          "audit.read"
+        ]
+      }
+    ],
+    "authorization": {
+      "tenant_isolation": true,
+      "route_roles": true
+    },
+    "authentication": [
+      "recovery",
+      "mfa",
+      "sessions"
+    ],
+    "administration": [
+      "users",
+      "audit-log"
+    ],
+    "audit": {
+      "events": [
+        "password-changed",
+        "mfa-changed",
+        "user-administration",
+        "case-closed"
+      ]
+    },
+    "approvals": [
+      {
+        "id": "large-transfer",
+        "subject": "transfers of $10,000 or more",
+        "requester": "owner",
+        "approver": "officer"
+      }
+    ]
+  }
+}

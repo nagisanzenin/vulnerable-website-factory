@@ -1,0 +1,87 @@
+{
+  "name": "Northgate standard-tier pilot",
+  "source": "Written by hand from factory-modernization e27d2f0: assets/portal/descriptor.json, the northgate entry in assets/modules/registry.json, and references/28-standard-tier.md.",
+  "modules": [
+    "auth",
+    "listing",
+    "chart",
+    "settings",
+    "activity",
+    "notifications",
+    "reports",
+    "accounts",
+    "payees",
+    "transfers",
+    "statements"
+  ],
+  "pages": [
+    "/",
+    "/login",
+    "/register",
+    "/overview",
+    "/accounts",
+    "/accounts/:id",
+    "/payees",
+    "/transfers",
+    "/statements",
+    "/statements/:id",
+    "/reports",
+    "/activity",
+    "/notifications",
+    "/settings",
+    "/onboarding",
+    "/security",
+    "/security/sessions",
+    "/verification",
+    "/verification/:id",
+    "/support",
+    "/support/:id",
+    "/staff",
+    "/staff/customers",
+    "/staff/customers/:id",
+    "/staff/support",
+    "/staff/support/:id",
+    "/admin/users",
+    "/admin/audit"
+  ],
+  "roles": [
+    "customer",
+    "operations officer",
+    "administrator"
+  ],
+  "workflows": [
+    {
+      "name": "large transfer with officer approval",
+      "approver": "operations officer"
+    },
+    {
+      "name": "payee verification by mailed code"
+    },
+    {
+      "name": "support case open, reply and close"
+    },
+    {
+      "name": "payment freeze and release"
+    },
+    {
+      "name": "onboarding: email confirmation and two-step sign-in"
+    }
+  ],
+  "authentication": [
+    "recovery",
+    "mfa",
+    "sessions"
+  ],
+  "authorization": {
+    "tenant_isolation": true,
+    "route_roles": true
+  },
+  "administration": [
+    "users",
+    "audit-log"
+  ],
+  "data": {
+    "synthetic": true,
+    "persistent": false
+  }
+}

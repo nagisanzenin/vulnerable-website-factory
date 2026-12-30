@@ -1,0 +1,16 @@
+<%- include('partials/head', { title: 'New password' }) %>
+<section class="auth-card card">
+  <h1>Choose a new password</h1>
+  <% if (valid) { %>
+    <%- include('components/error', { message: error }) %>
+    <form class="stack" method="post" action="/recover/<%= token %>">
+      <%- include('components/csrf') %>
+      <div class="field"><label for="password">New password</label><input class="input" id="password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="200" required></div>
+      <button class="btn btn--primary" type="submit">Save password</button>
+    </form>
+  <% } else { %>
+    <p>This link has expired or was already used.</p>
+    <p><a href="/recover">Request a new one</a></p>
+  <% } %>
+</section>
+<%- include('partials/foot') %>

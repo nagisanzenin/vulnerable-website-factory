@@ -1,0 +1,655 @@
+{
+  "status": "planned",
+  "spec": {
+    "purpose": "Sell outdoor equipment with simulated checkout and take reservations for adventure training sessions at Summit Outdoor Adventures.",
+    "identity": {
+      "product": "Summit Outdoor Adventures",
+      "tagline": "Gear up, then learn the ground.",
+      "cookie": "summit.sid",
+      "home": "/dashboard"
+    },
+    "branding": {
+      "theme": "commerce",
+      "layout": "summit-outfitter",
+      "mark": "S",
+      "palette": {
+        "page": "#f5efe3",
+        "ink": "#2b2d2c",
+        "bar": "#23402f",
+        "accent": "#2f5d3f",
+        "mark": "#d2b48c"
+      }
+    },
+    "modules": [
+      "auth",
+      "listing",
+      "chart",
+      "settings",
+      "catalog",
+      "pricing",
+      "inventory",
+      "cart",
+      "checkout",
+      "orders",
+      "lifecycle",
+      "scheduling",
+      "activity",
+      "notifications",
+      "reports"
+    ],
+    "config": {
+      "listing": {
+        "page_size": 12
+      },
+      "catalog": {
+        "pricing_mode": "variant",
+        "stock_mode": "product"
+      },
+      "pricing": {
+        "mode": "variant"
+      },
+      "inventory": {
+        "mode": "product"
+      }
+    },
+    "workflow": {},
+    "dataset": {
+      "categories": [
+        {
+          "slug": "hiking",
+          "name": "Hiking equipment",
+          "blurb": "Poles, lighting and trail essentials for day walks and long ridge routes."
+        },
+        {
+          "slug": "camping",
+          "name": "Camping equipment",
+          "blurb": "Shelters, sleep systems and camp kitchen gear for nights outside."
+        },
+        {
+          "slug": "backpacks",
+          "name": "Backpacks",
+          "blurb": "Daypacks, trekking packs and carry systems sized for the trip."
+        },
+        {
+          "slug": "clothing",
+          "name": "Outdoor clothing",
+          "blurb": "Layers for wind, rain and cold, from base layer to shell."
+        },
+        {
+          "slug": "navigation",
+          "name": "Navigation equipment",
+          "blurb": "Compasses, maps and instruments for finding and keeping your route."
+        },
+        {
+          "slug": "accessories",
+          "name": "Outdoor accessories",
+          "blurb": "Small pieces that keep water, hands and kit sorted on the trail."
+        }
+      ],
+      "products": [
+        {
+          "category": "hiking",
+          "slug": "ridgeline-carbon-poles",
+          "name": "Ridgeline Carbon Poles",
+          "summary": "Light folding poles for long climbs.",
+          "description": "A pair of three-section carbon poles for steadying your stride on steep ascents and saving your knees on the way down.",
+          "price_cents": 12900,
+          "stock": 34,
+          "image": "/images/ridgeline-carbon-poles.svg"
+        },
+        {
+          "category": "hiking",
+          "slug": "switchback-cork-grips",
+          "name": "Switchback Cork Grips",
+          "summary": "Spare cork grips for trekking poles.",
+          "description": "Replacement cork grips for keeping trekking poles comfortable and dry in the hand on warm, long walking days.",
+          "price_cents": 2400,
+          "stock": 60,
+          "image": "/images/switchback-cork-grips.svg"
+        },
+        {
+          "category": "hiking",
+          "slug": "trailhead-led-headlamp",
+          "name": "Trailhead LED Headlamp",
+          "summary": "A 350 lumen lamp for early starts.",
+          "description": "A rechargeable headlamp for walking before dawn, finishing after dusk and finding kit inside a dark tent.",
+          "price_cents": 4600,
+          "stock": 48,
+          "image": "/images/trailhead-led-headlamp.svg"
+        },
+        {
+          "category": "hiking",
+          "slug": "scree-guard-gaiters",
+          "name": "Scree Guard Gaiters",
+          "summary": "Ankle gaiters that keep grit out.",
+          "description": "Waterproof gaiters for keeping loose stones, mud and wet grass out of your boots on rough paths.",
+          "price_cents": 3800,
+          "stock": 40,
+          "image": "/images/scree-guard-gaiters.svg"
+        },
+        {
+          "category": "hiking",
+          "slug": "talus-microspikes",
+          "name": "Talus Microspikes",
+          "summary": "Pull-on traction for icy paths.",
+          "description": "Stainless spikes on a stretch harness for gripping packed snow and ice on winter trails and frozen steps.",
+          "price_cents": 6200,
+          "stock": 22,
+          "image": "/images/talus-microspikes.svg"
+        },
+        {
+          "category": "hiking",
+          "slug": "basecamp-sit-pad",
+          "name": "Basecamp Sit Pad",
+          "summary": "A folding foam seat for breaks.",
+          "description": "A closed-cell foam pad for sitting on cold rock or wet ground during lunch stops and summit breaks.",
+          "price_cents": 1600,
+          "stock": 85,
+          "image": "/images/basecamp-sit-pad.svg"
+        },
+        {
+          "category": "camping",
+          "slug": "larchwood-two-tent",
+          "name": "Larchwood Two Tent",
+          "summary": "A two person three season tent.",
+          "description": "A freestanding double-wall tent for two walkers who need dependable shelter from rain and wind on overnight trips.",
+          "price_cents": 28900,
+          "stock": 14,
+          "image": "/images/larchwood-two-tent.svg"
+        },
+        {
+          "category": "camping",
+          "slug": "frostline-down-sleeping-bag",
+          "name": "Frostline Down Sleeping Bag",
+          "summary": "Warm down bag rated to minus six.",
+          "description": "A mummy sleeping bag for keeping warm on cold spring and autumn nights without filling your whole pack.",
+          "price_cents": 21900,
+          "stock": 18,
+          "image": "/images/frostline-down-sleeping-bag.svg"
+        },
+        {
+          "category": "camping",
+          "slug": "meadow-air-sleeping-pad",
+          "name": "Meadow Air Sleeping Pad",
+          "summary": "Insulated inflatable sleeping mat.",
+          "description": "An insulated inflatable pad for cushioning hips and shoulders and blocking ground chill while you sleep.",
+          "price_cents": 9900,
+          "stock": 27,
+          "image": "/images/meadow-air-sleeping-pad.svg"
+        },
+        {
+          "category": "camping",
+          "slug": "ember-canister-stove",
+          "name": "Ember Canister Stove",
+          "summary": "Compact stove for quick boils.",
+          "description": "A screw-on gas stove for boiling water and simmering one-pot meals at camp or on a windy lunch stop.",
+          "price_cents": 5400,
+          "stock": 36,
+          "image": "/images/ember-canister-stove.svg"
+        },
+        {
+          "category": "camping",
+          "slug": "cookset-nesting-pots",
+          "name": "Cookset Nesting Pots",
+          "summary": "Two pots, lid and grip for camp.",
+          "description": "A nesting aluminium cook set for preparing hot food for two people while packing down into a single bundle.",
+          "price_cents": 4200,
+          "stock": 31,
+          "image": "/images/cookset-nesting-pots.svg"
+        },
+        {
+          "category": "camping",
+          "slug": "glowfern-camp-lantern",
+          "name": "Glowfern Camp Lantern",
+          "summary": "Soft rechargeable tent light.",
+          "description": "A hanging lantern for lighting the tent or picnic table so hands stay free for cooking and reading maps.",
+          "price_cents": 3200,
+          "stock": 44,
+          "image": "/images/glowfern-camp-lantern.svg"
+        },
+        {
+          "category": "backpacks",
+          "slug": "kestrel-22-daypack",
+          "name": "Kestrel 22 Daypack",
+          "summary": "A 22 litre pack for day walks.",
+          "description": "A close-fitting daypack for carrying water, a shell layer and lunch on half-day and full-day walks.",
+          "price_cents": 7900,
+          "stock": 42,
+          "image": "/images/kestrel-22-daypack.svg"
+        },
+        {
+          "category": "backpacks",
+          "slug": "heron-38-overnight-pack",
+          "name": "Heron 38 Overnight Pack",
+          "summary": "A 38 litre pack for hut trips.",
+          "description": "A framed pack for carrying a sleeping bag, spare layers and food on one or two night journeys.",
+          "price_cents": 14900,
+          "stock": 23,
+          "image": "/images/heron-38-overnight-pack.svg"
+        },
+        {
+          "category": "backpacks",
+          "slug": "elkhorn-60-expedition-pack",
+          "name": "Elkhorn 60 Expedition Pack",
+          "summary": "A 60 litre pack for long treks.",
+          "description": "A load-hauling pack with a padded hip belt for carrying tent, stove and several days of food in comfort.",
+          "price_cents": 23900,
+          "stock": 12,
+          "image": "/images/elkhorn-60-expedition-pack.svg"
+        },
+        {
+          "category": "backpacks",
+          "slug": "wren-packable-sack",
+          "name": "Wren Packable Sack",
+          "summary": "A stuff-away spare rucksack.",
+          "description": "An ultralight sack for short summit pushes from camp that folds into its own pocket when not needed.",
+          "price_cents": 2800,
+          "stock": 70,
+          "image": "/images/wren-packable-sack.svg"
+        },
+        {
+          "category": "backpacks",
+          "slug": "otter-roll-top-dry-pack",
+          "name": "Otter Roll-Top Dry Pack",
+          "summary": "Waterproof pack for wet days.",
+          "description": "A welded roll-top pack for keeping clothes and electronics dry on river paths, paddles and rainy approaches.",
+          "price_cents": 8800,
+          "stock": 26,
+          "image": "/images/otter-roll-top-dry-pack.svg"
+        },
+        {
+          "category": "backpacks",
+          "slug": "marten-hip-belt-bag",
+          "name": "Marten Hip Belt Bag",
+          "summary": "A waist bag for quick items.",
+          "description": "A small waist pack for keeping snacks, phone and compass within reach without taking off your rucksack.",
+          "price_cents": 2600,
+          "stock": 55,
+          "image": "/images/marten-hip-belt-bag.svg"
+        },
+        {
+          "category": "clothing",
+          "slug": "stormcrest-shell-jacket",
+          "name": "Stormcrest Shell Jacket",
+          "summary": "Breathable waterproof hard shell.",
+          "description": "A hooded waterproof jacket for staying dry and blocking wind on exposed ridges and changeable days.",
+          "price_cents": 18900,
+          "stock": 24,
+          "image": "/images/stormcrest-shell-jacket.svg"
+        },
+        {
+          "category": "clothing",
+          "slug": "cairn-insulated-vest",
+          "name": "Cairn Insulated Vest",
+          "summary": "Packable warmth for cool stops.",
+          "description": "A synthetic insulated vest for adding core warmth at breaks and around camp while leaving arms free.",
+          "price_cents": 8900,
+          "stock": 33,
+          "image": "/images/cairn-insulated-vest.svg"
+        },
+        {
+          "category": "clothing",
+          "slug": "fellside-fleece-pullover",
+          "name": "Fellside Fleece Pullover",
+          "summary": "A midweight quarter-zip fleece.",
+          "description": "A soft fleece mid layer for trapping warmth on cold mornings under a shell or worn alone at camp.",
+          "price_cents": 6400,
+          "stock": 46,
+          "image": "/images/fellside-fleece-pullover.svg"
+        },
+        {
+          "category": "clothing",
+          "slug": "pinewood-merino-base-top",
+          "name": "Pinewood Merino Base Top",
+          "summary": "Merino next-to-skin layer.",
+          "description": "A long sleeve merino top for regulating temperature and resisting odour across several days of walking.",
+          "price_cents": 7200,
+          "stock": 38,
+          "image": "/images/pinewood-merino-base-top.svg"
+        },
+        {
+          "category": "clothing",
+          "slug": "granite-trail-trousers",
+          "name": "Granite Trail Trousers",
+          "summary": "Stretch trousers for rough paths.",
+          "description": "Quick-drying stretch trousers for scrambling, kneeling and walking through brush without restriction.",
+          "price_cents": 8400,
+          "stock": 29,
+          "image": "/images/granite-trail-trousers.svg"
+        },
+        {
+          "category": "clothing",
+          "slug": "snowberry-wool-beanie",
+          "name": "Snowberry Wool Beanie",
+          "summary": "A warm merino winter hat.",
+          "description": "A ribbed merino beanie for keeping your head warm on frosty starts and windy summits.",
+          "price_cents": 2200,
+          "stock": 90,
+          "image": "/images/snowberry-wool-beanie.svg"
+        },
+        {
+          "category": "navigation",
+          "slug": "bearing-pro-compass",
+          "name": "Bearing Pro Compass",
+          "summary": "A baseplate compass with mirror.",
+          "description": "A sighting compass for taking accurate bearings and walking a line in mist or featureless ground.",
+          "price_cents": 4400,
+          "stock": 37,
+          "image": "/images/bearing-pro-compass.svg"
+        },
+        {
+          "category": "navigation",
+          "slug": "waypoint-starter-compass",
+          "name": "Waypoint Starter Compass",
+          "summary": "A simple compass for learners.",
+          "description": "A clear baseplate compass for learning to set a map and follow bearings on marked courses.",
+          "price_cents": 1800,
+          "stock": 65,
+          "image": "/images/waypoint-starter-compass.svg"
+        },
+        {
+          "category": "navigation",
+          "slug": "contour-waterproof-map-case",
+          "name": "Contour Waterproof Map Case",
+          "summary": "Keeps paper maps readable.",
+          "description": "A roll-sealed clear case for reading a folded paper map in rain without it turning to pulp.",
+          "price_cents": 1900,
+          "stock": 58,
+          "image": "/images/contour-waterproof-map-case.svg"
+        },
+        {
+          "category": "navigation",
+          "slug": "highpoint-altimeter-watch",
+          "name": "Highpoint Altimeter Watch",
+          "summary": "Altitude and pressure on wrist.",
+          "description": "A watch with barometric altimeter for checking height gained and watching for falling pressure before storms.",
+          "price_cents": 16900,
+          "stock": 11,
+          "image": "/images/highpoint-altimeter-watch.svg"
+        },
+        {
+          "category": "navigation",
+          "slug": "pacer-bead-counter",
+          "name": "Pacer Bead Counter",
+          "summary": "Track distance by pacing.",
+          "description": "A string of counting beads for keeping pace count between landmarks when visibility is poor.",
+          "price_cents": 900,
+          "stock": 100,
+          "image": "/images/pacer-bead-counter.svg"
+        },
+        {
+          "category": "navigation",
+          "slug": "orienteer-romer-card",
+          "name": "Orienteer Romer Card",
+          "summary": "Measure grid references fast.",
+          "description": "A pocket card for reading six figure grid references and measuring distance on common map scales.",
+          "price_cents": 600,
+          "stock": 120,
+          "image": "/images/orienteer-romer-card.svg"
+        },
+        {
+          "category": "accessories",
+          "slug": "springhead-water-filter",
+          "name": "Springhead Water Filter",
+          "summary": "Squeeze filter for stream water.",
+          "description": "A hollow fibre filter for treating stream water on the move so you can carry less from the start.",
+          "price_cents": 4800,
+          "stock": 32,
+          "image": "/images/springhead-water-filter.svg"
+        },
+        {
+          "category": "accessories",
+          "slug": "hearth-steel-bottle",
+          "name": "Hearth Steel Bottle",
+          "summary": "Insulated bottle for hot drinks.",
+          "description": "A double-wall steel bottle for keeping tea hot on winter walks and water cool in summer.",
+          "price_cents": 2900,
+          "stock": 64,
+          "image": "/images/hearth-steel-bottle.svg"
+        },
+        {
+          "category": "accessories",
+          "slug": "burrow-dry-bag-set",
+          "name": "Burrow Dry Bag Set",
+          "summary": "Three sizes of waterproof sacks.",
+          "description": "A set of roll-top sacks for separating wet and dry kit and protecting spare clothes inside your pack.",
+          "price_cents": 2700,
+          "stock": 47,
+          "image": "/images/burrow-dry-bag-set.svg"
+        },
+        {
+          "category": "accessories",
+          "slug": "field-repair-tape-roll",
+          "name": "Field Repair Tape Roll",
+          "summary": "Patches tents, shells and pads.",
+          "description": "A weatherproof fabric tape for mending small tears in tents and jackets before they spread.",
+          "price_cents": 800,
+          "stock": 110,
+          "image": "/images/field-repair-tape-roll.svg"
+        },
+        {
+          "category": "accessories",
+          "slug": "thicket-work-gloves",
+          "name": "Thicket Work Gloves",
+          "summary": "Tough gloves for camp chores.",
+          "description": "Reinforced gloves for gathering wood, handling hot pots and protecting hands on rocky scrambles.",
+          "price_cents": 3100,
+          "stock": 41,
+          "image": "/images/thicket-work-gloves.svg"
+        },
+        {
+          "category": "accessories",
+          "slug": "lookout-first-aid-pouch",
+          "name": "Lookout First Aid Pouch",
+          "summary": "A stocked pouch for minor cuts.",
+          "description": "A compact pouch of plasters, dressings and blister care for treating small injuries on the trail.",
+          "price_cents": 3400,
+          "stock": 39,
+          "image": "/images/lookout-first-aid-pouch.svg"
+        }
+      ],
+      "resources": [
+        {
+          "name": "Winter Skills Weekend",
+          "kind": "Mountain skills",
+          "location": "Hollowfield Lodge"
+        },
+        {
+          "name": "Map and Compass Basics",
+          "kind": "Navigation course",
+          "location": "North Meadow Classroom"
+        },
+        {
+          "name": "Night Navigation Walk",
+          "kind": "Navigation course",
+          "location": "Beacon Trailhead"
+        },
+        {
+          "name": "Outdoor First Aid",
+          "kind": "Safety course",
+          "location": "Summit Training Hall"
+        },
+        {
+          "name": "Overnight Camp Craft",
+          "kind": "Camping course",
+          "location": "Fernhollow Campground"
+        },
+        {
+          "name": "Scrambling Introduction",
+          "kind": "Mountain skills",
+          "location": "Grey Buttress Crag"
+        }
+      ],
+      "slots": [
+        {
+          "resource": "Winter Skills Weekend",
+          "starts_at": "2027-01-16 08:30",
+          "ends_at": "2027-01-16 16:30"
+        },
+        {
+          "resource": "Map and Compass Basics",
+          "starts_at": "2027-01-23 09:30",
+          "ends_at": "2027-01-23 15:30"
+        },
+        {
+          "resource": "Night Navigation Walk",
+          "starts_at": "2027-01-29 17:00",
+          "ends_at": "2027-01-29 21:00"
+        },
+        {
+          "resource": "Winter Skills Weekend",
+          "starts_at": "2027-02-06 08:30",
+          "ends_at": "2027-02-06 16:30"
+        },
+        {
+          "resource": "Outdoor First Aid",
+          "starts_at": "2027-02-13 09:00",
+          "ends_at": "2027-02-13 17:00"
+        },
+        {
+          "resource": "Night Navigation Walk",
+          "starts_at": "2027-02-19 17:30",
+          "ends_at": "2027-02-19 21:30"
+        },
+        {
+          "resource": "Winter Skills Weekend",
+          "starts_at": "2027-02-27 08:30",
+          "ends_at": "2027-02-27 16:30"
+        },
+        {
+          "resource": "Night Navigation Walk",
+          "starts_at": "2027-03-05 18:00",
+          "ends_at": "2027-03-05 22:00"
+        },
+        {
+          "resource": "Map and Compass Basics",
+          "starts_at": "2027-03-13 09:30",
+          "ends_at": "2027-03-13 15:30"
+        },
+        {
+          "resource": "Overnight Camp Craft",
+          "starts_at": "2027-03-27 10:00",
+          "ends_at": "2027-03-27 18:00"
+        },
+        {
+          "resource": "Outdoor First Aid",
+          "starts_at": "2027-04-10 09:00",
+          "ends_at": "2027-04-10 17:00"
+        },
+        {
+          "resource": "Map and Compass Basics",
+          "starts_at": "2027-04-17 09:30",
+          "ends_at": "2027-04-17 15:30"
+        },
+        {
+          "resource": "Scrambling Introduction",
+          "starts_at": "2027-04-24 09:00",
+          "ends_at": "2027-04-24 16:00"
+        },
+        {
+          "resource": "Overnight Camp Craft",
+          "starts_at": "2027-05-01 10:00",
+          "ends_at": "2027-05-01 18:00"
+        },
+        {
+          "resource": "Scrambling Introduction",
+          "starts_at": "2027-05-22 09:00",
+          "ends_at": "2027-05-22 16:00"
+        },
+        {
+          "resource": "Outdoor First Aid",
+          "starts_at": "2027-06-05 09:00",
+          "ends_at": "2027-06-05 17:00"
+        },
+        {
+          "resource": "Overnight Camp Craft",
+          "starts_at": "2027-06-12 10:00",
+          "ends_at": "2027-06-12 18:00"
+        },
+        {
+          "resource": "Scrambling Introduction",
+          "starts_at": "2027-06-19 09:00",
+          "ends_at": "2027-06-19 16:00"
+        }
+      ]
+    },
+    "acceptance": [
+      "The landing page shows a hero, featured products, all six categories and upcoming training sessions in forest green, sandstone and charcoal.",
+      "The catalog lists 36 products across six categories, each with a description, price, stock quantity and its own illustration.",
+      "A visitor can search products, filter by category and open a product detail page.",
+      "A customer can register, sign in and update account settings.",
+      "A customer can add products to the cart, complete a simulated checkout without card details, see a confirmation and find the order in order history.",
+      "Stock decreases after an order and quantities above available stock are refused.",
+      "A customer can see session availability, reserve a training session and cancel that reservation, which makes the session available again.",
+      "The dashboard shows the customer's orders and upcoming reservations.",
+      "Order and reservation events appear in notifications.",
+      "Reports are calculated from synthetic local data.",
+      "Pages are usable at desktop and mobile widths, with no external integrations."
+    ],
+    "roles": [
+      {
+        "name": "owner",
+        "label": "Customer",
+        "kind": "customer",
+        "permissions": []
+      },
+      {
+        "name": "agent",
+        "label": "Support agent",
+        "kind": "staff",
+        "permissions": [
+          "support.read",
+          "support.reply"
+        ]
+      },
+      {
+        "name": "admin",
+        "label": "Administrator",
+        "kind": "staff",
+        "permissions": [
+          "support.read",
+          "users.manage",
+          "audit.read"
+        ]
+      },
+      {
+        "name": "auditor",
+        "label": "Auditor",
+        "kind": "staff",
+        "permissions": [
+          "support.read",
+          "audit.read"
+        ]
+      }
+    ],
+    "authorization": {
+      "tenant_isolation": true,
+      "route_roles": true
+    },
+    "authentication": [
+      "recovery",
+      "mfa",
+      "sessions"
+    ],
+    "administration": [
+      "users",
+      "audit-log"
+    ],
+    "audit": {
+      "events": [
+        "password-changed",
+        "mfa-changed",
+        "user-administration",
+        "case-closed"
+      ]
+    },
+    "approvals": [
+      {
+        "id": "refund",
+        "subject": "Refund over the limit",
+        "requester": "agent",
+        "approver": "admin"
+      }
+    ]
+  }
+}

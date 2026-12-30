@@ -1,0 +1,26 @@
+<%- include('partials/head', { title: 'Users' }) %>
+<%- include('components/header', { heading: 'Users', lead: 'Suspend accounts, reset a second sign-in step or change a staff role.' }) %>
+<%- include('components/search', { list, label: 'Name, email, organisation or role' }) %>
+<table class="bank-table">
+  <thead><tr><%- include('components/sort', { list, key: 'email', label: 'User' }) %><%- include('components/sort', { list, key: 'organisation', label: 'Organisation' }) %><%- include('components/sort', { list, key: 'role', label: 'Role' }) %><%- include('components/sort', { list, key: 'status', label: 'Status' }) %><th scope="col">Actions</th></tr></thead>
+  <tbody><% list.rows.forEach(function (row) { %>
+    <tr>
+      <td><%= row.name %><br><span class="meta"><%= row.email %></span></td><td><%= row.organisation %></td><td><%= row.role %></td>
+      <td><%- include('components/badge', { value: row.status }) %> <% if (row.mfa) { %><%- include('components/badge', { value: 'two-step' }) %><% } %></td>
+      <td><% if (row.id !== me) { %>
+        <details class="confirm"><summary aria-label="Manage <%= row.email %>">Manage…</summary>
+          <% const action = row.status === 'active' ? 'suspend' : 'reactivate'; %>
+          <form method="post" action="/admin/users/<%= row.id %>/<%= action %>"><%- include('components/csrf') %><button class="btn btn--secondary" type="submit"><%= action === 'suspend' ? 'Suspend account' : 'Reactivate account' %></button></form>
+          <% if (row.mfa) { %><form method="post" action="/admin/users/<%= row.id %>/reset-mfa"><%- include('components/csrf') %><button class="btn btn--secondary" type="submit">Reset two-step sign-in</button></form><% } %>
+          <% if (staffRoles.includes(row.role)) { %>
+            <form method="post" action="/admin/users/<%= row.id %>/role"><%- include('components/csrf') %>
+              <label>Staff role <select name="role"><% staffRoles.forEach(function (name) { %><option value="<%= name %>"<% if (row.role === name) { %> selected<% } %>><%= name %></option><% }) %></select></label>
+              <button class="btn btn--secondary" type="submit">Change role</button></form>
+          <% } %>
+        </details>
+      <% } else { %>Your account<% } %></td>
+    </tr>
+  <% }) %></tbody>
+</table>
+<%- include('components/pager', { list }) %>
+<%- include('partials/foot') %>

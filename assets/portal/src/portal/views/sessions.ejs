@@ -1,0 +1,27 @@
+<%- include('partials/head', { title: 'Sessions and sign-ins' }) %>
+<%- include('components/header', { heading: 'Sessions and sign-ins', lead: 'End any session you do not recognise.' }) %>
+<%- include('components/error', { message: error }) %>
+<section class="panel" aria-labelledby="live-title">
+  <h2 id="live-title">Signed in now</h2>
+  <table class="bank-table">
+    <thead><tr><th scope="col">Since</th><th scope="col">Browser</th><th scope="col">Action</th></tr></thead>
+    <tbody>
+      <% sessions.forEach(function (s) { %>
+        <tr>
+          <td><time><%= s.meta.since || '' %></time></td>
+          <td><%= s.meta.agent || 'unknown' %></td>
+          <td>
+            <% if (s.key === current) { %>This session<% } else { %>
+              <form method="post" action="/security/sessions/<%= s.key %>/revoke"><%- include('components/csrf') %><input class="input" name="current_password" type="password" autocomplete="current-password" aria-label="Current password" placeholder="Current password" required> <button class="btn btn--secondary" type="submit">End session</button></form>
+            <% } %>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</section>
+<section class="panel" aria-labelledby="history-title">
+  <h2 id="history-title">Recent sign-ins</h2>
+  <ul class="timeline"><% history.forEach(function (row) { %><li><time><%= row.at %></time> <span><%= row.agent %></span></li><% }) %></ul>
+</section>
+<%- include('partials/foot') %>

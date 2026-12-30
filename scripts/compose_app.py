@@ -20,7 +20,9 @@ SCRIPTS = ROOT / "scripts"
 if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
 
+import access_spec  # noqa: E402
 import chassis  # noqa: E402
+import compose_banking  # noqa: E402
 import module_registry  # noqa: E402
 
 COMPOSE = ROOT / "assets" / "compose"
@@ -32,6 +34,10 @@ LIFECYCLE_MACHINES = {"job", "rental"}
 # Routes the generic runtime can serve. An application specification picks from this list.
 MODULE_ROUTES: dict[str, tuple[tuple[str, str], ...]] = {
     "auth": (("GET", "/dashboard"),),
+    "accounts": (("GET", "/overview"), ("GET", "/accounts"), ("GET", "/accounts/:id")),
+    "payees": (("GET", "/payees"), ("POST", "/payees")),
+    "transfers": (("GET", "/transfers"), ("POST", "/transfers"), ("POST", "/transfers/:id/confirm")),
+    "statements": (("GET", "/statements"), ("GET", "/statements/:id"), ("GET", "/statements/:id/download")),
     "catalog": (("GET", "/catalog"), ("GET", "/catalog/:slug")),
     "inventory": (("GET", "/inventory"),),
     "cart": (("GET", "/cart"), ("POST", "/cart"), ("POST", "/cart/:id/remove")),
@@ -123,6 +129,8 @@ def validate_spec(spec: dict, registry: dict) -> list[str]:
     errors.extend(_route_errors(spec.get("routes"), set(selected)))
     errors.extend(_identity_errors(spec))
     errors.extend(_workflow_errors(spec))
+    if access_spec.is_banking(spec):
+        errors.extend(compose_banking.errors(spec, registry))
     return errors
 
 
@@ -207,8 +215,12 @@ def _identity_errors(spec: dict) -> list[str]:
 def compose(spec_path: Path, out: Path, *, force: bool = False) -> Path:
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
     errors = validate_spec(spec, load_registry())
+    banking = isinstance(spec, dict) and access_spec.is_banking(spec)
+    # Refuse rather than build an application without the access rules its specification asks for.
+    if not banking:
+        errors.extend(f"unsupported: composition does not apply {name} yet" for name in access_spec.declared(spec))
     presentation = ROOT / str(spec.get("presentation") or "")
-    if presentation.is_dir():
+    if presentation.is_dir() and not banking:  # the banking application has its own views
         errors.extend(_view_errors(spec, presentation))
     if errors:
         raise ValueError("\n".join(errors))
@@ -216,6 +228,8 @@ def compose(spec_path: Path, out: Path, *, force: bool = False) -> Path:
         raise FileExistsError(f"{out} already exists and is not empty")
     if out.exists() and force:
         shutil.rmtree(out)
+    if banking:
+        return compose_banking.write(spec, out, _dockerfile)
     views = presentation / "views"
     public = presentation / "public"
     (out / "src" / "views").mkdir(parents=True)
@@ -297,13 +311,14 @@ COPY src ./src
 
 FROM ${{CHASSIS_IMAGE}}
 WORKDIR /lab
-COPY --from=build --chown=node:node /lab/src ./src
-COPY --chown=node:node public ./public
+COPY --from=build /lab/src ./src
+COPY public ./public
+RUN rm -rf /chassis/bin && chmod -R a+rX,go-w /lab/src /lab/public
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s \\
   CMD node -e "require('http').get('http://127.0.0.1:'+process.env.APP_PORT+'/healthz',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"
-CMD ["node", "/chassis/lib/server.js", "/lab/src/app.js"]
+CMD ["/chassis/lib/boot.sh", "node", "/chassis/lib/server.js", "/lab/src/app.js"]
 """
 
 

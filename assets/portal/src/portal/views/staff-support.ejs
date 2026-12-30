@@ -1,0 +1,15 @@
+<%- include('partials/head', { title: 'Support cases' }) %>
+<%- include('components/header', { heading: 'Support cases', lead: 'Every customer case, newest or oldest first.' }) %>
+<%- include('components/search', { list, label: 'Subject, customer or status' }) %>
+<% if (!list.rows.length) { %>
+  <%- include('components/empty', { text: 'No cases match.' }) %>
+<% } else { %>
+  <table class="bank-table">
+    <thead><tr><%- include('components/sort', { list, key: 'opened', label: 'Opened' }) %><%- include('components/sort', { list, key: 'customer', label: 'Customer' }) %><th scope="col">Subject</th><%- include('components/sort', { list, key: 'status', label: 'Status' }) %></tr></thead>
+    <tbody><% list.rows.forEach(function (row) { %>
+      <tr><td><time><%= row.opened_at %></time></td><td><%= row.customer %></td><td><a href="/staff/support/<%= row.id %>"><%= row.subject %></a></td><td><%- include('components/badge', { value: row.status }) %></td></tr>
+    <% }) %></tbody>
+  </table>
+  <%- include('components/pager', { list }) %>
+<% } %>
+<%- include('partials/foot') %>

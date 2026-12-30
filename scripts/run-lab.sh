@@ -181,6 +181,22 @@ fi
 LOCAL_URL="http://127.0.0.1:${HOST_PORT}"
 MODE="$([ -n "$COMPOSE_FILE" ] && echo compose || echo single)"
 
+# Standard-tier labs have seeded officer and administrator accounts. Their password is chosen at
+# each start and shown to the operator only.
+STAFF_ENV=()
+if [ -d "$LAB_DIR/src/portal" ]; then
+  if [ -z "${LAB_STAFF_PASSWORD:-}" ]; then
+    rand="$(head -c 512 /dev/urandom | LC_ALL=C tr -dc 'A-Za-z0-9')"
+    LAB_STAFF_PASSWORD="${rand:0:20}"
+  fi
+  if [ -z "${LAB_STAFF_TOTP_SECRET:-}" ]; then
+    rand="$(head -c 512 /dev/urandom | LC_ALL=C tr -dc 'A-Z2-7')"
+    LAB_STAFF_TOTP_SECRET="${rand:0:32}"
+  fi
+  export LAB_STAFF_PASSWORD LAB_STAFF_TOTP_SECRET
+  STAFF_ENV=(-e LAB_STAFF_PASSWORD -e LAB_STAFF_TOTP_SECRET)
+fi
+
 # Record the lab in .factory/labs/<name>.json so the factory console can list, stop and delete
 # it (and close its tunnel) later. Best effort: a lab runs fine without it.
 STATE_CLEARED=0
@@ -270,7 +286,7 @@ else
   # Docker Desktop (especially on WSL) sometimes fails to publish a port that was free a moment
   # ago ("ports are not available" / "/forwards/expose ... 500"). Unless the caller pinned a
   # port, pick another free port and try again instead of failing a finished build.
-  RUN_ENV=(-e LAB_FLAG)
+  RUN_ENV=(-e LAB_FLAG ${STAFF_ENV[@]+"${STAFF_ENV[@]}"})
   if [ "$WANT_TUNNEL" -eq 1 ]; then
     RUN_ENV+=(-e TRUST_PROXY=1 -e COOKIE_SECURE=1)
   fi
@@ -307,6 +323,9 @@ if [ "$healthy" -ne 1 ]; then
   die "app did not become healthy on ${LOCAL_URL} (check: docker ps / logs)"
 fi
 echo "app is up: ${LOCAL_URL}"
+if [ -d "$LAB_DIR/src/portal" ]; then
+  echo "  staff  : officer@northgate.example and admin@northgate.example, password ${LAB_STAFF_PASSWORD}, authenticator key ${LAB_STAFF_TOTP_SECRET}"
+fi
 write_state "" ""
 
 if [ "$WANT_TUNNEL" -eq 0 ]; then

@@ -1,0 +1,23 @@
+<%- include('partials/head', { title: 'Mailbox' }) %>
+<%- include('components/header', { heading: recovery ? 'Recovery message' : 'Mailbox', lead: 'Simulated mail. Nothing is sent outside this service.' }) %>
+<% if (!rows.length) { %>
+  <% if (recovery) { %>
+    <%- include('components/empty', { text: 'There is no reset link for this browser. Only the browser that created the account can receive one.' }) %>
+    <p><a href="/recover">Request a reset link</a></p>
+  <% } else { %>
+    <%- include('components/empty', { text: signedIn ? 'No messages yet.' : 'Sign in to read your messages.' }) %>
+    <% if (!signedIn) { %><p><a href="/recover">Forgot your password?</a></p><% } %>
+  <% } %>
+<% } else { %>
+  <ul class="cards">
+    <% rows.forEach(function (row) { %>
+      <li class="panel">
+        <h2><%= row.subject %></h2>
+        <p><%= row.body %></p>
+        <% if (row.link) { %><p><a href="<%= row.link %>">Open link</a></p><% } %>
+        <p class="meta"><time><%= row.sent_at %></time></p>
+      </li>
+    <% }) %>
+  </ul>
+<% } %>
+<%- include('partials/foot') %>

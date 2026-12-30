@@ -1,0 +1,47 @@
+{
+  "status": "planned",
+  "spec": {
+    "purpose": "Business banking portal with synthetic data.",
+    "identity": {
+      "product": "Harbour Bank",
+      "tagline": "Accounts in one place.",
+      "cookie": "harbour.sid",
+      "home": "/dashboard"
+    },
+    "branding": {
+      "theme": "finance",
+      "layout": "harbour-rail",
+      "mark": "H"
+    },
+    "modules": [
+      "auth",
+      "listing",
+      "accounts",
+      "payees",
+      "transfers",
+      "statements"
+    ],
+    "config": {},
+    "workflow": {},
+    "dataset": {
+      "accounts": 3
+    },
+    "dataset_requirements": [],
+    "acceptance": [
+      "Customers see only their own accounts."
+    ],
+    "routes": [
+      {
+        "method": "GET",
+        "path": "/dashboard",
+        "owner": "auth"
+      }
+    ],
+    "navigation": [
+      {
+        "href": "/dashboard",
+        "label": "Overview"
+      }
+    ]
+  }
+}

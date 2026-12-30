@@ -1,0 +1,6 @@
+{
+  "name": "factory-ui-checks",
+  "private": true,
+  "description": "Test-only tools for check_portal.py. Never installed in a lab image.",
+  "devDependencies": { "axe-core": "4.14.1" }
+}

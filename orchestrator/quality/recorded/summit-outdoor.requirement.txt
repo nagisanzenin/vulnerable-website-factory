@@ -1,0 +1,44 @@
+Create a professional e-commerce and training reservation application called Summit Outdoor Adventures, a fictional outdoor equipment retailer and adventure training center.
+
+## Branding and design
+
+- Premium outdoor-inspired visual identity.
+- Forest green, sandstone, charcoal, and warm neutral colors.
+- Professional navigation and consistent typography.
+- Engaging landing page with a meaningful hero section, featured products, product categories, and upcoming training sessions.
+- Responsive desktop and mobile layouts.
+
+## Product catalog
+
+Create 36 realistic products distributed across six categories:
+
+- Hiking equipment
+- Camping equipment
+- Backpacks
+- Outdoor clothing
+- Navigation equipment
+- Outdoor accessories
+
+Include realistic product names, descriptions, prices, inventory quantities, and relevant product illustrations.
+
+## Business functionality
+
+- Customer registration and account management.
+- Product search and category filtering.
+- Product detail pages.
+- Shopping cart and simulated checkout.
+- Order confirmations and order history.
+- Training session reservations, availability, and cancellation.
+- Customer dashboard with orders and upcoming reservations.
+- Notifications and account settings.
+- Reports backed by synthetic application data.
+
+## Implementation requirements
+
+Use the closest compatible reference application family, existing design components, registered business modules, and reusable media assets.
+
+Prioritize reference-quality presentation and complete supported business workflows.
+
+Avoid generic geometric placeholders, empty banners, repetitive imagery, sparse datasets, and unfinished pages.
+
+Use synthetic data only. Do not introduce unsupported functionality or external integrations. Keep the application within the existing local evaluation environment.

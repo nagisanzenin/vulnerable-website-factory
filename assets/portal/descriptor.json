@@ -1,0 +1,16 @@
+{
+  "roles": ["customer", "operations officer", "administrator"],
+  "pages": [
+    "/statements/:id", "/reports", "/activity", "/notifications", "/settings",
+    "/onboarding", "/security", "/security/sessions", "/verification", "/verification/:id", "/support",
+    "/support/:id", "/staff", "/staff/customers", "/staff/customers/:id", "/staff/support", "/staff/support/:id",
+    "/admin/users", "/admin/audit"
+  ],
+  "workflows": [
+    "large transfer with officer approval",
+    "payee verification by mailed code",
+    "support case open, reply and close",
+    "payment freeze and release",
+    "onboarding: email confirmation and two-step sign-in"
+  ]
+}

@@ -28,6 +28,37 @@ jobs:
       - name: Check shell script syntax
         run: bash -n start.sh scripts/*.sh
 
+      - name: Lint the orchestrator and evaluation harness (errors only)
+        run: ruff check orchestrator evaluation --select E9,F --exclude "orchestrator/catalogue/*/exploit.py"
+
+      - name: Check deployment shell syntax
+        run: |
+          set -e
+          for script in orchestrator/deploy/*.sh orchestrator/deploy/runner/*.sh; do sh -n "$script"; done
+
+  subsystem-tests:
+    name: Orchestrator + evaluation unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # evaluation/factory.lock.json checks out a commit from history
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Orchestrator
+        working-directory: orchestrator
+        run: python -m unittest discover -s tests -t . -v
+
+      - name: Evaluation
+        working-directory: evaluation
+        run: |
+          set -e
+          python -m unittest discover -s tests -t . -v
+          python -m unittest discover -s defense/tests -t . -v
+
   package-tests:
     name: Package tests + validators (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest

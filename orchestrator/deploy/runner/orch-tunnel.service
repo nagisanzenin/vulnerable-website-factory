@@ -1,0 +1,17 @@
+# On the EXECUTION host. Keeps the runner's port forward to the control plane's loopback console.
+# "orch-control" is a host entry in the orch-runner user's ssh config.
+[Unit]
+Description=Factory orchestrator port forward
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=orch-runner
+Group=orch-runner
+ExecStart=/usr/bin/ssh -N -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -L 127.0.0.1:8443:127.0.0.1:8443 orch-control
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

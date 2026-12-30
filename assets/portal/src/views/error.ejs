@@ -1,0 +1,8 @@
+<%- include('partials/head', { title: title }) %>
+<section class="standalone standalone--inline">
+  <p class="standalone__code"><%= code %></p>
+  <h1><%= title %></h1>
+  <p class="text-muted">Check the address, or head back to your workspace.</p>
+  <a class="btn btn--primary" href="<%= user ? home : '/' %>">Go back</a>
+</section>
+<%- include('partials/foot') %>

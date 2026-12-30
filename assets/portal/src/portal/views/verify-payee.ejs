@@ -1,0 +1,12 @@
+<%- include('partials/head', { title: 'Verify payee' }) %>
+<%- include('components/header', { heading: 'Verify ' + payee.name, lead: 'Enter the code sent to your mailbox.' }) %>
+<%- include('components/error', { message: error }) %>
+<section class="panel panel--narrow">
+  <form class="stack" method="post" action="/verification/<%= payee.id %>">
+    <%- include('components/csrf') %>
+    <%- include('components/code', { label: 'Six-digit code' }) %>
+    <button class="btn btn--primary" type="submit">Verify payee</button>
+  </form>
+  <p><a href="/mail">Open the mailbox</a></p>
+</section>
+<%- include('partials/foot') %>

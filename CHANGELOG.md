@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### v0.1.0-alpha release candidate 2
+
+Orchestrator and evaluation harness, recorded test history with rule-based experiment proposals, fixes for the
+independent review findings, and a fix for the range tools image under a restrictive umask. Details and status:
+[release notes](orchestrator/docs/alpha/RELEASE-NOTES.md), [acceptance](orchestrator/docs/alpha/ACCEPTANCE.md).
+
 ### Fixed (review follow-up)
 
 - `--internet-lab --no-tunnel` now behaves as documented and deploys locally; previously the

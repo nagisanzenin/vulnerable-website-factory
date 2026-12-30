@@ -1,0 +1,42 @@
+<%- include('partials/head', { title: 'Security' }) %>
+<%- include('components/header', { heading: 'Security', lead: 'Password and second sign-in step for ' + account + '.' }) %>
+<%- include('components/error', { message: error }) %>
+<% if (saved) { %><p class="alert alert--success" role="status">Password changed. Other sessions were signed out.</p><% } %>
+<div class="panels">
+  <section class="panel" aria-labelledby="pw-title">
+    <h2 id="pw-title">Change password</h2>
+    <form class="stack" method="post" action="/security/password">
+      <%- include('components/csrf') %>
+      <div class="field"><label for="current">Current password</label><input class="input" id="current" name="current_password" type="password" autocomplete="current-password" required></div>
+      <div class="field"><label for="new">New password</label><input class="input" id="new" name="new_password" type="password" autocomplete="new-password" minlength="8" maxlength="200" required></div>
+      <button class="btn btn--secondary" type="submit">Change password</button>
+    </form>
+  </section>
+  <section class="panel" aria-labelledby="mfa-title">
+    <h2 id="mfa-title">Authenticator app <%- include('components/badge', { value: enabled ? 'on' : 'off' }) %></h2>
+    <% if (codes) { %>
+      <p>Save these recovery codes now. Each works once and they are not shown again.</p>
+      <ul class="codes"><% codes.forEach(function (code) { %><li><code><%= code %></code></li><% }) %></ul>
+    <% } else if (enabled && required) { %>
+      <p>Required for staff accounts.</p>
+    <% } else if (enabled) { %>
+      <form class="stack" method="post" action="/security/mfa/disable">
+        <%- include('components/csrf') %>
+        <%- include('components/code', { label: 'Current code or recovery code', recovery: true }) %>
+        <button class="btn btn--secondary" type="submit">Turn off</button>
+      </form>
+    <% } else if (pending) { %>
+      <p>Add this key to your authenticator app, then enter the code it shows.</p>
+      <p><code class="secret" data-secret="<%= pending %>"><%= pending %></code></p>
+      <form class="stack" method="post" action="/security/mfa/confirm">
+        <%- include('components/csrf') %>
+        <%- include('components/code', { label: 'Six-digit code' }) %>
+        <button class="btn btn--primary" type="submit">Turn on</button>
+      </form>
+    <% } else { %>
+      <p>Ask for a code from your phone each time you sign in.</p>
+      <form method="post" action="/security/mfa/start"><%- include('components/csrf') %><button class="btn btn--primary" type="submit">Set up</button></form>
+    <% } %>
+  </section>
+</div>
+<%- include('partials/foot') %>

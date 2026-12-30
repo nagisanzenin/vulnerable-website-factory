@@ -25,7 +25,7 @@
   <% featured.forEach(function (row) { %>
     <article class="shop-card">
       <% if (user) { %><a href="/catalog/<%= row.slug %>"><% } %>
-        <img src="<%= row.image %>" alt="<%= row.name %>" width="640" height="480">
+        <img src="<%= row.image %>" alt="" width="640" height="480">
         <h2><%= row.name %></h2>
       <% if (user) { %></a><% } %>
       <p><%= row.category_name %> · <%= money(row.price_cents) %></p>

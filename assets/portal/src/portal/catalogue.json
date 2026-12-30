@@ -1,0 +1,17 @@
+{
+  "customer_role": "owner",
+  "implicit": {"all": "session.self", "customer": "customer.self"},
+  "permissions": {
+    "customer": [],
+    "staff": ["support.read", "support.reply", "users.manage", "audit.read"]
+  },
+  "required_permissions": ["users.manage", "audit.read"],
+  "authentication": ["recovery", "mfa", "sessions"],
+  "administration": ["users", "audit-log"],
+  "audit_events": ["password-changed", "mfa-changed", "user-administration", "case-closed"],
+  "banking": {
+    "permissions": ["queue.read", "transfers.decide", "customers.read", "customers.freeze"],
+    "requires": {"transfers.decide": "queue.read", "customers.freeze": "customers.read", "support.reply": "support.read"},
+    "approvals": ["large-transfer"]
+  }
+}

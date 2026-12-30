@@ -1,0 +1,3 @@
+# Test-only. Nothing here is installed in a lab image. See tests/ui/README.md.
+playwright==1.66.1
+Pillow==13.0.0

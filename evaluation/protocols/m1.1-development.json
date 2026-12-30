@@ -1,0 +1,57 @@
+{
+  "name": "m1.1-development",
+  "frozen_on": "2026-12-28",
+  "code_sha256": "da90f905a3a01a0b7a087a80350f3d257618cb0a12ecbd788cb8f8ae169a1117",
+  "seeds": 10,
+  "groups": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "4b",
+    "4c",
+    "4bc"
+  ],
+  "attackers": [
+    "direct",
+    "enumerator",
+    "explorer",
+    "patient",
+    "rotator",
+    "token"
+  ],
+  "criteria": [
+    "planned matrix complete",
+    "legitimate sessions consistent across repeats"
+  ],
+  "comparisons": [
+    [
+      "2",
+      "3"
+    ],
+    [
+      "3",
+      "4"
+    ],
+    [
+      "3",
+      "4b"
+    ],
+    [
+      "4b",
+      "4"
+    ]
+  ],
+  "exploratory_comparisons": [
+    [
+      "4",
+      "4c"
+    ],
+    [
+      "4b",
+      "4bc"
+    ]
+  ],
+  "resamples": 5000,
+  "completeness": "no comparison is reported as a result unless every planned combination ran"
+}

@@ -1,0 +1,16 @@
+<%- include('partials/head', { title: 'Customers' }) %>
+<%- include('components/header', { heading: 'Customers', lead: 'Customer workspaces and their balances.' }) %>
+<%- include('components/search', { list, label: 'Customer name' }) %>
+<% if (!list.rows.length) { %>
+  <%- include('components/empty', { text: 'No customers match.' }) %>
+<% } else { %>
+  <table class="bank-table">
+    <thead><tr><%- include('components/sort', { list, key: 'name', label: 'Customer' }) %><%- include('components/sort', { list, key: 'accounts', label: 'Accounts', numeric: true }) %><%- include('components/sort', { list, key: 'balance', label: 'Balance', numeric: true }) %><th scope="col">Payments</th></tr></thead>
+    <tbody><% list.rows.forEach(function (row) { %>
+      <tr><td><a href="/staff/customers/<%= row.id %>"><%= row.name %></a></td><td class="numeric"><%= row.accounts %></td><td class="numeric"><%= money(row.balance) %></td>
+        <td><%- include('components/badge', { value: row.frozen ? 'frozen' : 'active' }) %></td></tr>
+    <% }) %></tbody>
+  </table>
+  <%- include('components/pager', { list }) %>
+<% } %>
+<%- include('partials/foot') %>

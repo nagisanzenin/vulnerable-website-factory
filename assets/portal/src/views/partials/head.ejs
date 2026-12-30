@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="<%= brand.product %><% if (brand.tagline) { %> — <%= brand.tagline %><% } %>">
+  <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false}'>
+  <title><%= title %> · <%= brand.product %></title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/kit/app.css">
+  <link rel="stylesheet" href="/kit/themes/<%= brand.theme %>.css">
+  <% if (familyCss) { %><link rel="stylesheet" href="<%= familyCss %>"><% } %>
+  <% if (hasLabStyles) { %><link rel="stylesheet" href="/styles.css"><% } %>
+  <link rel="stylesheet" href="/portal.css">
+  <script src="/vendor/htmx.min.js" defer></script>
+</head>
+<%
+  const shell = locals.portal || { nav: [], role: '', path: currentPath };
+  const here = shell.path || currentPath;
+  const isActive = (href) => here === href || (href !== '/overview' && href !== '/staff' && here.indexOf(href + '/') === 0);
+  let section = null;
+  shell.nav.forEach(function (group) { group[1].forEach(function (item) { if (isActive(item[0])) section = { group: group[0], href: item[0], label: item[1] }; }); });
+  const roleName = shell.roleLabel || '';
+%>
+<body class="family-banking portal<%= user && shell.role ? ' portal--' + shell.role : '' %>">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand__mark" aria-hidden="true"><%= brand.mark %></span><%= brand.product %></a>
+    <nav class="topbar__nav" aria-label="Account">
+      <% if (user && shell.role) { %>
+        <details class="account-menu">
+          <summary><span class="account-menu__name"><%= user.name || user.email %></span> <span class="account-menu__role"><%= roleName %></span></summary>
+          <ul>
+            <li><a href="/security">Security</a></li>
+            <li><a href="/security/sessions">Sessions and sign-ins</a></li>
+            <li><a href="/mail">Mailbox</a></li>
+          </ul>
+        </details>
+        <form action="/logout" method="post"><button class="btn btn--ghost" type="submit">Sign out</button></form>
+      <% } else if (user) { %>
+        <form action="/logout" method="post"><button class="btn btn--ghost" type="submit">Sign out</button></form>
+      <% } else { %>
+        <a class="portal-link" href="/mail">Mailbox</a>
+        <a class="portal-link" href="/login">Sign in</a>
+        <% if (registration) { %><a class="btn btn--primary portal-cta" href="/register">Get started</a><% } %>
+      <% } %>
+    </nav>
+  </header>
+  <% if (user && shell.nav.length) { %>
+  <div class="bank-shell">
+    <nav class="bank-rail" aria-label="Workspace">
+      <% shell.nav.forEach(function (group) { %>
+        <div class="rail-group">
+          <p class="rail-group__title"><%= group[0] %></p>
+          <% group[1].forEach(function (item) { %><a href="<%= item[0] %>"<% if (isActive(item[0])) { %> aria-current="page"<% } %>><%= item[1] %></a><% }) %>
+        </div>
+      <% }) %>
+    </nav>
+    <main class="bank-main" id="main" tabindex="-1">
+      <% if (section) { %>
+      <nav class="crumbs" aria-label="Breadcrumb"><ol>
+        <li><%= section.group %></li>
+        <li><% if (here === section.href) { %><span aria-current="page"><%= section.label %></span><% } else { %><a href="<%= section.href %>"><%= section.label %></a><% } %></li>
+      </ol></nav>
+      <% } %>
+  <% } else { %>
+  <main class="page" id="main">
+  <% } %>

@@ -1,0 +1,16 @@
+<%- include('partials/head', { title: item.subject }) %>
+<p><a href="<%= back %>">← All cases</a></p>
+<%- include('components/header', { heading: item.subject, lead: (item.customer ? item.customer + ' · ' : '') + 'Opened ' + item.opened_at }) %>
+<p><%- include('components/badge', { value: item.status }) %></p>
+<%- include('components/thread', { thread }) %>
+<% if (canWrite) { %>
+<section class="panel panel--narrow">
+  <form class="stack" method="post" action="<%= base %>/reply">
+    <%- include('components/csrf') %>
+    <div class="field"><label for="body">Reply</label><textarea class="input" id="body" name="body" rows="3" maxlength="1000" required></textarea></div>
+    <button class="btn btn--primary" type="submit">Send reply</button>
+  </form>
+  <form method="post" action="<%= base %>/close"><%- include('components/csrf') %><button class="btn btn--secondary" type="submit">Close case</button></form>
+</section>
+<% } %>
+<%- include('partials/foot') %>
